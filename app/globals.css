@@ -1,26 +1,127 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bear: 25 41% 39%;
+  --bear-dark: 25 65% 46%;
+  --bear-mid: 27 37% 46%;
+  --bear-light: 31 83% 79%;
+  --bear-pale: 29 89% 95%;
+
+  --background: 32 100% 97%;
+  --surface: 0 0% 100%;
+  --surface-alt: 33 48% 92%;
+  --border: 32 40% 87%;
+  --border-strong: 31 37% 81%;
+
+  --foreground: 20 47% 12%;
+  --muted-foreground: 22 40% 26%;
+  --subtle: 30 24% 50%;
+
+  --success: 123 46% 33%;
+  --success-bg: 120 35% 93%;
+  --danger: 0 67% 47%;
+  --danger-bg: 8 75% 95%;
+  --warning: 21 100% 45%;
+  --warning-bg: 33 100% 94%;
+
+  --cat-feature: 210 80% 42%;
+  --cat-feature-bg: 214 87% 92%;
+  --cat-fix: 0 67% 47%;
+  --cat-fix-bg: 8 75% 95%;
+  --cat-improvement: 123 46% 33%;
+  --cat-improvement-bg: 120 35% 93%;
+  --cat-other: 22 40% 26%;
+  --cat-other-bg: 33 48% 92%;
+
+  --primary: 25 65% 46%;
+  --primary-foreground: 32 100% 97%;
+  --secondary: 33 48% 92%;
+  --secondary-foreground: 20 47% 12%;
+  --muted: 33 48% 92%;
+  --accent: 31 83% 79%;
+  --accent-foreground: 20 47% 12%;
+  --destructive: 0 67% 47%;
+  --destructive-foreground: 0 0% 100%;
+  --ring: 25 65% 46%;
+  --radius: 0.625rem;
+  --card: 0 0% 100%;
+  --card-foreground: 20 47% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 20 47% 12%;
+  --input: 32 40% 87%;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bear: hsl(var(--bear));
+  --color-bear-dark: hsl(var(--bear-dark));
+  --color-bear-mid: hsl(var(--bear-mid));
+  --color-bear-light: hsl(var(--bear-light));
+  --color-bear-pale: hsl(var(--bear-pale));
+  --color-background: hsl(var(--background));
+  --color-surface: hsl(var(--surface));
+  --color-surface-alt: hsl(var(--surface-alt));
+  --color-border: hsl(var(--border));
+  --color-border-strong: hsl(var(--border-strong));
+  --color-foreground: hsl(var(--foreground));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-subtle: hsl(var(--subtle));
+  --color-success: hsl(var(--success));
+  --color-success-bg: hsl(var(--success-bg));
+  --color-danger: hsl(var(--danger));
+  --color-danger-bg: hsl(var(--danger-bg));
+  --color-warning: hsl(var(--warning));
+  --color-warning-bg: hsl(var(--warning-bg));
+  --color-cat-feature: hsl(var(--cat-feature));
+  --color-cat-feature-bg: hsl(var(--cat-feature-bg));
+  --color-cat-fix: hsl(var(--cat-fix));
+  --color-cat-fix-bg: hsl(var(--cat-fix-bg));
+  --color-cat-improvement: hsl(var(--cat-improvement));
+  --color-cat-improvement-bg: hsl(var(--cat-improvement-bg));
+  --color-cat-other: hsl(var(--cat-other));
+  --color-cat-other-bg: hsl(var(--cat-other-bg));
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: 22 36% 4%;
+    --surface: 24 53% 7%;
+    --surface-alt: 26 63% 9%;
+    --border: 24 49% 12%;
+    --border-strong: 27 49% 16%;
+
+    --foreground: 32 100% 97%;
+    --muted-foreground: 33 39% 65%;
+    --subtle: 23 33% 32%;
+
+    --success: 123 38% 57%;
+    --success-bg: 124 28% 14%;
+    --danger: 1 83% 63%;
+    --danger-bg: 0 28% 14%;
+    --warning: 39 91% 55%;
+    --warning-bg: 25 65% 11%;
+
+    --primary: 25 65% 46%;
+    --primary-foreground: 32 100% 97%;
+    --secondary: 26 63% 9%;
+    --secondary-foreground: 32 100% 97%;
+    --muted: 26 63% 9%;
+    --accent: 24 49% 12%;
+    --accent-foreground: 32 100% 97%;
+    --destructive: 1 83% 63%;
+    --destructive-foreground: 0 0% 100%;
+    --ring: 25 65% 46%;
+    --card: 24 53% 7%;
+    --card-foreground: 32 100% 97%;
+    --popover: 24 53% 7%;
+    --popover-foreground: 32 100% 97%;
+    --input: 24 49% 12%;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
 }
