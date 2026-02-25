@@ -14,6 +14,221 @@ export type Database = {
   }
   public: {
     Tables: {
+      changelog_posts: {
+        Row: {
+          body: string | null
+          category: Database["public"]["Enums"]["post_category"] | null
+          created_at: string | null
+          id: string
+          project_id: string
+          published_at: string | null
+          status: Database["public"]["Enums"]["post_status"] | null
+          title: string
+          updated_at: string | null
+          view_count: number | null
+        }
+        Insert: {
+          body?: string | null
+          category?: Database["public"]["Enums"]["post_category"] | null
+          created_at?: string | null
+          id?: string
+          project_id: string
+          published_at?: string | null
+          status?: Database["public"]["Enums"]["post_status"] | null
+          title: string
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Update: {
+          body?: string | null
+          category?: Database["public"]["Enums"]["post_category"] | null
+          created_at?: string | null
+          id?: string
+          project_id?: string
+          published_at?: string | null
+          status?: Database["public"]["Enums"]["post_status"] | null
+          title?: string
+          updated_at?: string | null
+          view_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "changelog_posts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          created_at: string | null
+          custom_domain: string | null
+          custom_domain_verified: boolean | null
+          description: string | null
+          email_api_key: string | null
+          email_api_provider: string | null
+          id: string
+          is_private: boolean | null
+          is_pro_branding_removed: boolean | null
+          name: string
+          private_password: string | null
+          slug: string
+          user_id: string
+          widget_color: string | null
+          widget_custom_css: string | null
+          widget_position: string | null
+          widget_text: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          custom_domain?: string | null
+          custom_domain_verified?: boolean | null
+          description?: string | null
+          email_api_key?: string | null
+          email_api_provider?: string | null
+          id?: string
+          is_private?: boolean | null
+          is_pro_branding_removed?: boolean | null
+          name: string
+          private_password?: string | null
+          slug: string
+          user_id: string
+          widget_color?: string | null
+          widget_custom_css?: string | null
+          widget_position?: string | null
+          widget_text?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          custom_domain?: string | null
+          custom_domain_verified?: boolean | null
+          description?: string | null
+          email_api_key?: string | null
+          email_api_provider?: string | null
+          id?: string
+          is_private?: boolean | null
+          is_pro_branding_removed?: boolean | null
+          name?: string
+          private_password?: string | null
+          slug?: string
+          user_id?: string
+          widget_color?: string | null
+          widget_custom_css?: string | null
+          widget_position?: string | null
+          widget_text?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reactions: {
+        Row: {
+          created_at: string | null
+          emoji: string
+          fingerprint: string | null
+          id: string
+          post_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          emoji: string
+          fingerprint?: string | null
+          id?: string
+          post_id: string
+        }
+        Update: {
+          created_at?: string | null
+          emoji?: string
+          fingerprint?: string | null
+          id?: string
+          post_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reactions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "changelog_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscribers: {
+        Row: {
+          created_at: string | null
+          email: string
+          id: string
+          project_id: string
+          unsub_token: string
+        }
+        Insert: {
+          created_at?: string | null
+          email: string
+          id?: string
+          project_id: string
+          unsub_token: string
+        }
+        Update: {
+          created_at?: string | null
+          email?: string
+          id?: string
+          project_id?: string
+          unsub_token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscribers_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      users: {
+        Row: {
+          avatar_url: string | null
+          created_at: string | null
+          email: string
+          full_name: string | null
+          id: string
+          is_pro: boolean | null
+          ls_customer_id: string | null
+          ls_subscription_id: string | null
+          onboarding_completed: boolean | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email: string
+          full_name?: string | null
+          id: string
+          is_pro?: boolean | null
+          ls_customer_id?: string | null
+          ls_subscription_id?: string | null
+          onboarding_completed?: boolean | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string | null
+          email?: string
+          full_name?: string | null
+          id?: string
+          is_pro?: boolean | null
+          ls_customer_id?: string | null
+          ls_subscription_id?: string | null
+          onboarding_completed?: boolean | null
+        }
+        Relationships: []
+      }
       waitlist: {
         Row: {
           created_at: string
@@ -46,7 +261,8 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      post_category: "feature" | "fix" | "improvement" | "other"
+      post_status: "draft" | "published"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -173,6 +389,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      post_category: ["feature", "fix", "improvement", "other"],
+      post_status: ["draft", "published"],
+    },
   },
 } as const
