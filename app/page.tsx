@@ -484,22 +484,38 @@ export default function Home() {
           </p>
         </section>
 
-        <footer className="mt-10 border-t border-border-strong pt-6 text-sm text-muted-foreground">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p>🐻 BearLog — Simple changelogs for indie builders.</p>
-            <p>
-              <a href="/privacy" className="hover:text-foreground">
-                Privacy Policy
-              </a>{" "}
-              ·{" "}
-              <a href="/terms" className="hover:text-foreground">
-                Terms of Service
-              </a>
-            </p>
-            <p>Built with ❤ by an indie developer.</p>
+        <footer className="mt-12 border-t border-border-strong pt-8 text-sm text-muted-foreground">
+          <div className="grid gap-8 md:grid-cols-[1.4fr_1fr]">
+            <div>
+              <p className="text-base font-semibold text-foreground">BearLog</p>
+              <p className="mt-2 max-w-md leading-relaxed">
+                Simple changelogs. Keep your users in the loop easy.
+              </p>
+            </div>
+            <nav aria-label="Footer" className="md:justify-self-end">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground">
+                Legal
+              </p>
+              <ul className="mt-3 space-y-2">
+                <li>
+                  <a
+                    href="/privacy"
+                    className="transition hover:text-foreground"
+                  >
+                    Privacy Policy
+                  </a>
+                </li>
+                <li>
+                  <a href="/terms" className="transition hover:text-foreground">
+                    Terms of Service
+                  </a>
+                </li>
+              </ul>
+            </nav>
           </div>
-          <div className="mt-3 flex flex-col gap-2 text-xs sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 BearLog.</p>
+          <div className="mt-8 flex flex-col gap-2 border-t border-border pt-4 text-xs sm:flex-row sm:items-center sm:justify-between">
+            <p>© {new Date().getFullYear()} BearLog. All rights reserved.</p>
+            <p>Built with ❤ by an indie developer.</p>
           </div>
         </footer>
       </div>
