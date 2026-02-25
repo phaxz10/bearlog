@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { WaitlistForm } from "@/components/waitlist-form";
 
 const platformHighlights = [
   {
@@ -139,7 +140,7 @@ export default function Home() {
             <ThemeToggle />
             <a
               href="#hero-form"
-              className="whitespace-nowrap rounded-full bg-bear px-4 py-2 text-sm font-semibold text-white transition hover:bg-bear-dark"
+              className="hidden md:block whitespace-nowrap rounded-full bg-bear px-4 py-2 text-sm font-semibold text-white transition hover:bg-bear-dark"
             >
               Join the waitlist →
             </a>
@@ -167,27 +168,10 @@ export default function Home() {
               <p className="text-sm font-semibold text-foreground">
                 Be the first to know when BearLog launches.
               </p>
-              <form
+              <WaitlistForm
+                source="hero"
                 className="mt-4 flex flex-col gap-3 sm:flex-row"
-                action="#"
-                method="post"
-              >
-                <input
-                  type="email"
-                  required
-                  placeholder="your@email.com"
-                  className="w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm outline-none ring-bear transition focus:ring-2"
-                />
-                <button
-                  type="submit"
-                  className="whitespace-nowrap rounded-xl bg-bear px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-bear-dark"
-                >
-                  Notify me →
-                </button>
-              </form>
-              <p className="mt-2 text-xs text-muted-foreground">
-                No spam. Just one email when we launch.
-              </p>
+              />
             </div>
           </div>
 
@@ -461,27 +445,10 @@ export default function Home() {
             waitlist. Launch is coming soon. Early members get 3 months of Pro
             free.
           </p>
-          <form
+          <WaitlistForm
+            source="final_cta"
             className="mt-5 flex max-w-xl flex-col gap-3 sm:flex-row"
-            action="#"
-            method="post"
-          >
-            <input
-              type="email"
-              required
-              placeholder="your@email.com"
-              className="w-full rounded-xl border border-input bg-background px-4 py-2.5 text-sm outline-none ring-bear transition focus:ring-2"
-            />
-            <button
-              type="submit"
-              className="whitespace-nowrap rounded-xl bg-bear px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-bear-dark"
-            >
-              Notify me →
-            </button>
-          </form>
-          <p className="mt-2 text-xs text-muted-foreground">
-            No spam. Just one email when we launch.
-          </p>
+          />
         </section>
 
         <footer className="mt-12 border-t border-border-strong pt-8 text-sm text-muted-foreground">

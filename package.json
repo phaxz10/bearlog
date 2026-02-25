@@ -7,13 +7,20 @@
     "build": "next build",
     "start": "next start",
     "lint": "biome check",
-    "format": "biome format --write"
+    "format": "biome format --write",
+    "supabase": "npx supabase",
+    "db:link": "npx supabase link",
+    "db:types": "npx supabase gen types typescript --linked --schema public > lib/supabase/types.ts",
+    "db:pull": "npx supabase db pull",
+    "db:push": "npx supabase db push",
+    "db:migrate:new": "npx supabase migration new"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
     "@lemonsqueezy/lemonsqueezy.js": "^4.0.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.97.0",
+    "@tanstack/react-query": "^5.90.21",
     "@uiw/react-md-editor": "^4.0.11",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
