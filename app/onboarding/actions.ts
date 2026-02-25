@@ -3,16 +3,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import slugify from "slugify";
 import { requireUser } from "@/lib/auth/require-user";
+import { z } from "zod";
 import type { Database } from "@/lib/supabase/types";
 
 const MAX_SLUG_LENGTH = 48;
 
-export type CompleteOnboardingInput = {
-  projectName: string;
-  projectSlug: string;
-  firstPostTitle: string;
-  firstPostBody: string;
-};
+export const onboardingInputSchema = z.object({
+  projectName: z.string().min(1, "Project name is required"),
+  projectSlug: z.string().optional(),
+  firstPostTitle: z.string().min(1, "First post title is required"),
+  firstPostBody: z.string().min(1, "First post body is required"),
+});
+
+export type CompleteOnboardingInput = z.infer<typeof onboardingInputSchema>;
 
 function toSlug(value: string) {
   const rawSlug = slugify(value, {

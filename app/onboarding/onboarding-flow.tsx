@@ -3,9 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import slugify from "slugify";
 import {
   type CompleteOnboardingInput,
+  onboardingInputSchema,
   completeOnboardingAction,
   skipOnboardingAction,
 } from "@/app/onboarding/actions";
@@ -61,6 +63,7 @@ export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
     setValue,
     formState: { errors },
   } = useForm<CompleteOnboardingInput>({
+    resolver: zodResolver(onboardingInputSchema),
     defaultValues: {
       projectName: defaultProjectName,
       projectSlug: toSlug(defaultProjectName),
