@@ -1,11 +1,17 @@
+import { redirect } from "next/navigation";
+import { OnboardingFlow } from "@/app/onboarding/onboarding-flow";
 import { requireUser } from "@/lib/auth/require-user";
 
 export default async function OnboardingPage() {
-  await requireUser();
+  const { user } = await requireUser();
 
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-between p-24">
-      <h1 className="text-4xl font-bold">Onboarding</h1>
-    </div>
-  );
+  if (user.onboarding_completed) {
+    redirect("/dashboard");
+  }
+
+  const firstName =
+    typeof user.full_name === "string" ? user.full_name.split(" ")[0] : "";
+  const defaultProjectName = firstName ? `${firstName}'s App` : "My App";
+
+  return <OnboardingFlow defaultProjectName={defaultProjectName} />;
 }

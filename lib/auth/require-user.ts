@@ -11,5 +11,15 @@ export async function requireUser() {
     redirect("/auth/login");
   }
 
-  return { supabase, user };
+  const appUser = await supabase
+    .from("users")
+    .select("*")
+    .eq("id", user?.id)
+    .maybeSingle();
+
+  if (!appUser.data) {
+    redirect("/auth/login");
+  }
+
+  return { supabase, user: appUser.data };
 }
