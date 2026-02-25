@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { useRef } from "react";
+import { type SubmitEvent, useRef } from "react";
 
 type WaitlistSource = "hero" | "final_cta";
 
@@ -52,7 +52,10 @@ export function WaitlistForm({ source, className }: WaitlistFormProps) {
     },
   });
 
-  function handleSubmit(formData: FormData) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    const formData = new FormData(event.currentTarget);
     const emailValue = formData.get("email");
 
     if (typeof emailValue !== "string") {
@@ -64,12 +67,7 @@ export function WaitlistForm({ source, className }: WaitlistFormProps) {
 
   return (
     <>
-      <form
-        ref={formRef}
-        className={className}
-        action={handleSubmit}
-        method="post"
-      >
+      <form ref={formRef} className={className} onSubmit={handleSubmit}>
         <input
           type="email"
           name="email"

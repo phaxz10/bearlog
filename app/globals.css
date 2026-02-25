@@ -80,7 +80,7 @@
   --color-cat-other: hsl(var(--cat-other));
   --color-cat-other-bg: hsl(var(--cat-other-bg));
   --font-sans: var(--font-plus-jakarta-sans);
-  --font-serif: var(--font-plus-jakarta-sans);
+  --font-serif: var(--font-source-serif);
   --font-mono: var(--font-jetbrains-mono);
 }
 
