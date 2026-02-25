@@ -1,79 +1,41 @@
 "use server";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import slugify from "slugify";
+import type { CompleteOnboardingInput } from "@/app/onboarding/schema";
 import { requireUser } from "@/lib/auth/require-user";
-import { z } from "zod";
-import type { Database } from "@/lib/supabase/types";
+import { resolveUniqueProjectSlug } from "@/lib/projects/slug";
 
-const MAX_SLUG_LENGTH = 48;
+type CreateFirstProjectInput = {
+  projectName: string;
+  projectSlug?: string;
+};
 
-export const onboardingInputSchema = z.object({
-  projectName: z.string().min(1, "Project name is required"),
-  projectSlug: z.string().optional(),
-  firstPostTitle: z.string().min(1, "First post title is required"),
-  firstPostBody: z.string().min(1, "First post body is required"),
-});
-
-export type CompleteOnboardingInput = z.infer<typeof onboardingInputSchema>;
-
-function toSlug(value: string) {
-  const rawSlug = slugify(value, {
-    lower: true,
-    strict: true,
-    trim: true,
-  });
-
-  return rawSlug.slice(0, MAX_SLUG_LENGTH);
-}
-
-async function resolveUniqueSlug(
-  supabase: SupabaseClient<Database>,
-  baseSlug: string,
-  userId: string,
-) {
-  const cleanBase = toSlug(baseSlug) || `project-${userId.slice(0, 8)}`;
-
-  const { data: existingProjects, error } = await supabase
-    .from("projects")
-    .select("slug")
-    .ilike("slug", `${cleanBase}%`);
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  const existingSlugs = new Set(
-    (existingProjects ?? []).map((row) => row.slug),
-  );
-
-  if (!existingSlugs.has(cleanBase)) {
-    return cleanBase;
-  }
-
-  for (let i = 2; i < 100; i++) {
-    const nextSlug = `${cleanBase}-${i}`;
-    if (!existingSlugs.has(nextSlug)) {
-      return nextSlug;
-    }
-  }
-
-  return `${cleanBase}-${Date.now().toString().slice(-4)}`;
-}
-
-export async function completeOnboardingAction(input: CompleteOnboardingInput) {
+export async function createFirstProjectAction(input: CreateFirstProjectInput) {
   try {
     const { supabase, user } = await requireUser();
 
     const projectName = input.projectName.trim();
-    const firstPostTitle = input.firstPostTitle.trim();
-    const firstPostBody = input.firstPostBody.trim();
-
-    if (!projectName || !firstPostTitle || !firstPostBody) {
-      return { error: "Please complete all required fields." };
+    if (!projectName) {
+      return { error: "Project name is required." };
     }
 
-    const uniqueSlug = await resolveUniqueSlug(
+    const { data: existingProject, error: existingProjectError } =
+      await supabase
+        .from("projects")
+        .select("id, slug")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+
+    if (existingProjectError) {
+      return { error: existingProjectError.message };
+    }
+
+    if (existingProject) {
+      return { success: true, slug: existingProject.slug };
+    }
+
+    const uniqueSlug = await resolveUniqueProjectSlug(
       supabase,
       input.projectSlug || projectName,
       user.id,
@@ -86,12 +48,57 @@ export async function completeOnboardingAction(input: CompleteOnboardingInput) {
         slug: uniqueSlug,
         user_id: user.id,
       })
-      .select("id, slug")
+      .select("slug")
       .single();
 
     if (projectError || !project) {
       return {
         error: projectError?.message ?? "Could not create your first project.",
+      };
+    }
+
+    return { success: true, slug: project.slug };
+  } catch {
+    return {
+      error:
+        "Something went wrong while creating your project. Please try again.",
+    };
+  }
+}
+
+export async function completeOnboardingAction(input: CompleteOnboardingInput) {
+  try {
+    const { supabase, user } = await requireUser();
+
+    const projectSlug = input.projectSlug?.trim();
+    const firstPostTitle = input.firstPostTitle.trim();
+    const firstPostBody = input.firstPostBody.trim();
+
+    if (!firstPostTitle || !firstPostBody) {
+      return { error: "Please complete all required fields." };
+    }
+
+    const projectQuery = supabase
+      .from("projects")
+      .select("id, slug")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(1);
+
+    if (projectSlug) {
+      projectQuery.eq("slug", projectSlug);
+    }
+
+    const { data: projects, error: projectError } = await projectQuery;
+
+    if (projectError) {
+      return { error: projectError.message };
+    }
+
+    const project = projects?.[0];
+    if (!project) {
+      return {
+        error: "Create your first project before finishing onboarding.",
       };
     }
 

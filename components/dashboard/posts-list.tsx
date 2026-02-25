@@ -1,0 +1,298 @@
+"use client";
+
+import { format } from "date-fns";
+import Link from "next/link";
+import { useMemo, useState, useTransition } from "react";
+import {
+  deletePostAction,
+  togglePostStatusAction,
+} from "@/app/dashboard/actions";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { Database } from "@/lib/supabase/types";
+
+type CategoryFilter = "all" | Database["public"]["Enums"]["post_category"];
+
+type DashboardPost = Pick<
+  Database["public"]["Tables"]["changelog_posts"]["Row"],
+  | "id"
+  | "title"
+  | "category"
+  | "status"
+  | "published_at"
+  | "created_at"
+  | "view_count"
+>;
+
+type PostsListProps = {
+  projectSlug: string;
+  posts: DashboardPost[];
+};
+
+const categoryFilters: Array<{ value: CategoryFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "feature", label: "Feature" },
+  { value: "fix", label: "Fix" },
+  { value: "improvement", label: "Improvement" },
+  { value: "other", label: "Other" },
+];
+
+const categoryStyles: Record<
+  Database["public"]["Enums"]["post_category"],
+  { badge: string; text: string }
+> = {
+  feature: { badge: "bg-cat-feature-bg", text: "text-cat-feature" },
+  fix: { badge: "bg-cat-fix-bg", text: "text-cat-fix" },
+  improvement: { badge: "bg-cat-improvement-bg", text: "text-cat-improvement" },
+  other: { badge: "bg-cat-other-bg", text: "text-cat-other" },
+};
+
+function formatPostDate(dateValue: string | null) {
+  if (!dateValue) {
+    return "No date";
+  }
+
+  const date = new Date(dateValue);
+  if (Number.isNaN(date.getTime())) {
+    return "No date";
+  }
+
+  return format(date, "MMM d, yyyy");
+}
+
+export function PostsList({ projectSlug, posts }: PostsListProps) {
+  const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
+  const [activePostId, setActivePostId] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const filteredPosts = useMemo(() => {
+    if (activeFilter === "all") {
+      return posts;
+    }
+
+    return posts.filter((post) => post.category === activeFilter);
+  }, [activeFilter, posts]);
+
+  const hasPosts = posts.length > 0;
+
+  const handleToggle = (post: DashboardPost) => {
+    setMessage(null);
+    setActivePostId(post.id);
+
+    const nextStatus = post.status === "published" ? "draft" : "published";
+
+    startTransition(async () => {
+      const result = await togglePostStatusAction({
+        postId: post.id,
+        projectSlug,
+        nextStatus,
+      });
+
+      if (result.error) {
+        setMessage(result.error);
+      }
+
+      setActivePostId(null);
+    });
+  };
+
+  const handleDelete = (post: DashboardPost) => {
+    setMessage(null);
+    setActivePostId(post.id);
+
+    startTransition(async () => {
+      const result = await deletePostAction({ postId: post.id, projectSlug });
+
+      if (result.error) {
+        setMessage(result.error);
+      }
+
+      setActivePostId(null);
+    });
+  };
+
+  return (
+    <section className="space-y-5">
+      <header className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+          <h1 className="font-serif text-3xl text-foreground">Posts</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage changelog updates for this project.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" className="rounded-full">
+            <Link href={`/u/${projectSlug}`} target="_blank" rel="noreferrer">
+              View public page
+            </Link>
+          </Button>
+          <Button asChild className="rounded-full">
+            <Link href={`/dashboard/${projectSlug}/posts/new`}>New Post</Link>
+          </Button>
+        </div>
+      </header>
+
+      <div className="flex flex-wrap gap-2">
+        {categoryFilters.map((filter) => {
+          const isActive = activeFilter === filter.value;
+
+          return (
+            <Button
+              key={filter.value}
+              type="button"
+              variant={isActive ? "default" : "outline"}
+              size="sm"
+              onClick={() => setActiveFilter(filter.value)}
+              className="rounded-full"
+            >
+              {filter.label}
+            </Button>
+          );
+        })}
+      </div>
+
+      {message ? (
+        <p className="rounded-lg border border-danger/35 bg-danger-bg px-3 py-2 text-sm text-danger">
+          {message}
+        </p>
+      ) : null}
+
+      {!hasPosts ? (
+        <div className="rounded-2xl border border-dashed border-border-strong bg-surface p-8 text-center">
+          <h2 className="font-serif text-2xl text-foreground">No posts yet</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Write your first changelog entry so users can see what shipped.
+          </p>
+          <Button asChild className="mt-4 rounded-full">
+            <Link href={`/dashboard/${projectSlug}/posts/new`}>
+              Write your first post
+            </Link>
+          </Button>
+        </div>
+      ) : null}
+
+      {hasPosts && filteredPosts.length === 0 ? (
+        <div className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-muted-foreground">
+          No posts in this category yet.
+        </div>
+      ) : null}
+
+      {filteredPosts.length > 0 ? (
+        <div className="grid gap-3">
+          {filteredPosts.map((post) => {
+            const category = post.category ?? "other";
+            const categoryStyle = categoryStyles[category];
+            const isPublished = post.status === "published";
+            const isActivePost = activePostId === post.id;
+
+            return (
+              <article
+                key={post.id}
+                className="group rounded-2xl border border-border bg-surface p-4 transition hover:border-border-strong"
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${categoryStyle.badge} ${categoryStyle.text}`}
+                      >
+                        {category}
+                      </Badge>
+                      <Badge
+                        className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                          isPublished
+                            ? "bg-success-bg text-success"
+                            : "bg-warning-bg text-warning"
+                        }`}
+                      >
+                        {isPublished ? "Published" : "Draft"}
+                      </Badge>
+                    </div>
+
+                    <h3 className="break-words text-lg font-semibold text-foreground">
+                      <Link
+                        href={`/dashboard/${projectSlug}/posts/${post.id}`}
+                        className="hover:underline"
+                      >
+                        {post.title}
+                      </Link>
+                    </h3>
+
+                    <p className="text-xs text-muted-foreground sm:text-sm">
+                      {isPublished
+                        ? `Published ${formatPostDate(post.published_at)}`
+                        : `Created ${formatPostDate(post.created_at)}`}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleToggle(post)}
+                      disabled={isPending && isActivePost}
+                      className="rounded-full"
+                    >
+                      {isPending && isActivePost
+                        ? "Saving..."
+                        : isPublished
+                          ? "Move to Draft"
+                          : "Publish"}
+                    </Button>
+
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                        >
+                          Delete
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent size="sm">
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Delete post?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This deletes "{post.title}" permanently.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            variant="destructive"
+                            onClick={() => handleDelete(post)}
+                          >
+                            Delete
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
+                </div>
+
+                <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+                  Views: {post.view_count ?? 0}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : null}
+    </section>
+  );
+}

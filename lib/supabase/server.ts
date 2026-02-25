@@ -21,8 +21,13 @@ export async function getSupabaseServer() {
         return cookieStore.getAll();
       },
       setAll(cookiesToSet) {
-        for (const cookie of cookiesToSet) {
-          cookieStore.set(cookie.name, cookie.value, cookie.options);
+        try {
+          for (const cookie of cookiesToSet) {
+            cookieStore.set(cookie.name, cookie.value, cookie.options);
+          }
+        } catch {
+          // Server components may read cookies but cannot mutate them.
+          // Route handlers and server actions can still set these cookies.
         }
       },
     },

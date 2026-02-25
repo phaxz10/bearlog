@@ -97,7 +97,21 @@ export async function GET(request: NextRequest) {
     onboardingCompleted = createdAppUser.onboarding_completed ?? false;
   }
 
-  const destination = onboardingCompleted ? "/dashboard" : "/onboarding";
+  let destination = "/onboarding";
+
+  if (onboardingCompleted) {
+    const { data: firstProject } = await supabase
+      .from("projects")
+      .select("slug")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    destination = firstProject?.slug
+      ? `/dashboard/${firstProject.slug}`
+      : "/dashboard";
+  }
 
   return NextResponse.redirect(new URL(destination, requestUrl.origin));
 }

@@ -1,16 +1,19 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import slugify from "slugify";
+import {
+  completeOnboardingAction,
+  createFirstProjectAction,
+  skipOnboardingAction,
+} from "@/app/onboarding/actions";
 import {
   type CompleteOnboardingInput,
   onboardingInputSchema,
-  completeOnboardingAction,
-  skipOnboardingAction,
-} from "@/app/onboarding/actions";
+} from "@/app/onboarding/schema";
+import { toProjectSlug } from "@/lib/projects/slug";
 
 const onboardingSteps = [
   {
@@ -37,20 +40,22 @@ const exampleBody = `## First release\n\nThanks for checking out our changelog.\
 
 type OnboardingFlowProps = {
   defaultProjectName: string;
+  existingProject: {
+    name: string;
+    slug: string;
+  } | null;
 };
 
-function toSlug(value: string) {
-  return slugify(value, {
-    lower: true,
-    strict: true,
-    trim: true,
-  }).slice(0, 48);
-}
-
-export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
+export function OnboardingFlow({
+  defaultProjectName,
+  existingProject,
+}: OnboardingFlowProps) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
   const [isSlugCustom, setIsSlugCustom] = useState(false);
+  const [createdProjectSlug, setCreatedProjectSlug] = useState<string | null>(
+    existingProject?.slug ?? null,
+  );
   const [message, setMessage] = useState<string | null>(null);
   const [snippetOrigin, setSnippetOrigin] = useState("https://bearlog.app");
   const [isPending, startTransition] = useTransition();
@@ -65,8 +70,8 @@ export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
   } = useForm<CompleteOnboardingInput>({
     resolver: zodResolver(onboardingInputSchema),
     defaultValues: {
-      projectName: defaultProjectName,
-      projectSlug: toSlug(defaultProjectName),
+      projectName: existingProject?.name ?? defaultProjectName,
+      projectSlug: existingProject?.slug ?? toProjectSlug(defaultProjectName),
       firstPostTitle: "Welcome to our changelog",
       firstPostBody: exampleBody,
     },
@@ -92,21 +97,50 @@ export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
   }, []);
 
   useEffect(() => {
-    if (isSlugCustom) {
+    if (isSlugCustom || createdProjectSlug) {
       return;
     }
 
-    setValue("projectSlug", toSlug(projectName || ""), {
+    setValue("projectSlug", toProjectSlug(projectName || ""), {
       shouldValidate: false,
       shouldDirty: false,
       shouldTouch: false,
     });
-  }, [projectName, isSlugCustom, setValue]);
+  }, [projectName, isSlugCustom, createdProjectSlug, setValue]);
 
   const nextStep = async () => {
     if (stepIndex === 0) {
       const isValid = await trigger(["projectName", "projectSlug"]);
       if (!isValid) {
+        return;
+      }
+
+      if (!createdProjectSlug) {
+        setMessage(null);
+
+        startTransition(async () => {
+          const result = await createFirstProjectAction({
+            projectName: projectName || "",
+            projectSlug: projectSlug || "",
+          });
+
+          if (result.error) {
+            setMessage(result.error);
+            return;
+          }
+
+          if (result.slug) {
+            setCreatedProjectSlug(result.slug);
+            setValue("projectSlug", result.slug, {
+              shouldValidate: false,
+              shouldDirty: false,
+              shouldTouch: false,
+            });
+          }
+
+          setStepIndex(1);
+        });
+
         return;
       }
     }
@@ -145,14 +179,17 @@ export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
     setMessage(null);
 
     startTransition(async () => {
-      const result = await completeOnboardingAction(values);
+      const result = await completeOnboardingAction({
+        ...values,
+        projectSlug: createdProjectSlug || values.projectSlug,
+      });
 
       if (result.error) {
         setMessage(result.error);
         return;
       }
 
-      router.replace("/dashboard");
+      router.replace(result.slug ? `/dashboard/${result.slug}` : "/dashboard");
     });
   });
 
@@ -174,14 +211,18 @@ export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
           <p>
             Step {stepIndex + 1} of {onboardingSteps.length}
           </p>
-          <button
-            type="button"
-            onClick={handleSkip}
-            disabled={isPending}
-            className="rounded-full border border-border px-3 py-1 text-[11px] font-semibold text-foreground transition hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            Skip for now
-          </button>
+          {stepIndex > 0 ? (
+            <button
+              type="button"
+              onClick={handleSkip}
+              disabled={isPending}
+              className="rounded-full border border-border px-3 py-1 text-[11px] font-semibold text-foreground transition hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Skip for now
+            </button>
+          ) : (
+            <span />
+          )}
         </div>
         <div className="h-2 rounded-full bg-surface-alt">
           <div
@@ -212,6 +253,7 @@ export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
                   required: "Project name is required",
                   minLength: { value: 2, message: "Use at least 2 characters" },
                 })}
+                readOnly={Boolean(createdProjectSlug)}
                 placeholder="My App"
                 className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-bear"
               />
@@ -228,8 +270,13 @@ export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
               </span>
               <input
                 {...projectSlugField}
+                readOnly={Boolean(createdProjectSlug)}
                 onChange={(event) => {
-                  const normalized = toSlug(event.target.value);
+                  if (createdProjectSlug) {
+                    return;
+                  }
+
+                  const normalized = toProjectSlug(event.target.value);
                   setValue("projectSlug", normalized, {
                     shouldDirty: true,
                     shouldValidate: true,
@@ -246,16 +293,26 @@ export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
               {isSlugCustom ? (
                 <button
                   type="button"
+                  disabled={Boolean(createdProjectSlug)}
                   className="text-xs font-semibold text-bear underline"
                   onClick={() => {
+                    if (createdProjectSlug) {
+                      return;
+                    }
+
                     setIsSlugCustom(false);
-                    setValue("projectSlug", toSlug(projectName || ""), {
+                    setValue("projectSlug", toProjectSlug(projectName || ""), {
                       shouldValidate: true,
                     });
                   }}
                 >
                   Use auto-generated slug
                 </button>
+              ) : null}
+              {createdProjectSlug ? (
+                <p className="text-xs text-success">
+                  Project created. Continue to the next step.
+                </p>
               ) : null}
               {errors.projectSlug ? (
                 <p className="text-sm text-danger">
@@ -368,7 +425,11 @@ export function OnboardingFlow({ defaultProjectName }: OnboardingFlowProps) {
               disabled={isPending}
               className="rounded-full bg-bear px-5 py-2 text-sm font-semibold text-white transition hover:bg-bear-dark disabled:cursor-not-allowed disabled:opacity-70"
             >
-              Continue
+              {stepIndex === 0 && !createdProjectSlug
+                ? isPending
+                  ? "Creating..."
+                  : "Create project"
+                : "Continue"}
             </button>
           ) : (
             <button
