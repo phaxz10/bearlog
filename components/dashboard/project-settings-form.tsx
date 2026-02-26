@@ -701,7 +701,7 @@ export function ProjectSettingsForm({
 
             <label className="mt-3 block space-y-1.5">
               <span className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-                Type project slug ({projectSlug}) to confirm
+                Type project slug <span className='lowercase'>({projectSlug})</span> to confirm
               </span>
               <input
                 value={deleteProjectConfirmation}
