@@ -115,6 +115,10 @@ export default async function RootLayout({
           {children}
           <SonnerProvider />
         </QueryProvider>
+        <Script
+          src="https://app.lemonsqueezy.com/js/lemon.js"
+          strategy="lazyOnload"
+        />
       </body>
     </html>
   );

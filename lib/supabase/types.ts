@@ -73,8 +73,8 @@ export type Database = {
           is_private: boolean | null
           is_pro_branding_removed: boolean | null
           name: string
-          public_page_custom_css: string | null
           private_password: string | null
+          public_page_custom_css: string | null
           slug: string
           user_id: string
           widget_color: string | null
@@ -94,8 +94,8 @@ export type Database = {
           is_private?: boolean | null
           is_pro_branding_removed?: boolean | null
           name: string
-          public_page_custom_css?: string | null
           private_password?: string | null
+          public_page_custom_css?: string | null
           slug: string
           user_id: string
           widget_color?: string | null
@@ -115,8 +115,8 @@ export type Database = {
           is_private?: boolean | null
           is_pro_branding_removed?: boolean | null
           name?: string
-          public_page_custom_css?: string | null
           private_password?: string | null
+          public_page_custom_css?: string | null
           slug?: string
           user_id?: string
           widget_color?: string | null
@@ -208,8 +208,14 @@ export type Database = {
           id: string
           is_pro: boolean | null
           ls_customer_id: string | null
+          ls_order_id: string | null
           ls_subscription_id: string | null
+          ls_variant_id: string | null
           onboarding_completed: boolean | null
+          subscription_ends_at: string | null
+          subscription_portal_url: string | null
+          subscription_renews_at: string | null
+          subscription_status: string | null
         }
         Insert: {
           avatar_url?: string | null
@@ -219,8 +225,14 @@ export type Database = {
           id: string
           is_pro?: boolean | null
           ls_customer_id?: string | null
+          ls_order_id?: string | null
           ls_subscription_id?: string | null
+          ls_variant_id?: string | null
           onboarding_completed?: boolean | null
+          subscription_ends_at?: string | null
+          subscription_portal_url?: string | null
+          subscription_renews_at?: string | null
+          subscription_status?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -230,8 +242,14 @@ export type Database = {
           id?: string
           is_pro?: boolean | null
           ls_customer_id?: string | null
+          ls_order_id?: string | null
           ls_subscription_id?: string | null
+          ls_variant_id?: string | null
           onboarding_completed?: boolean | null
+          subscription_ends_at?: string | null
+          subscription_portal_url?: string | null
+          subscription_renews_at?: string | null
+          subscription_status?: string | null
         }
         Relationships: []
       }

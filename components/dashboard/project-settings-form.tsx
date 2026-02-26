@@ -1,6 +1,8 @@
 "use client";
 
-import { Info, Lock } from "lucide-react";
+import { format } from "date-fns";
+import { Check, Info, Lock, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
@@ -29,6 +31,13 @@ const PUBLIC_PAGE_CSS_TARGETS = [
 type ProjectSettingsFormProps = {
   projectSlug: string;
   isPro: boolean;
+  billing: {
+    checkoutUrl: string | null;
+    hasSubscription: boolean;
+    status: string;
+    renewsAt: string | null;
+    endsAt: string | null;
+  };
   defaultValues: {
     name: string;
     description: string;
@@ -42,6 +51,7 @@ type ProjectSettingsFormProps = {
 export function ProjectSettingsForm({
   projectSlug,
   isPro,
+  billing,
   defaultValues,
 }: ProjectSettingsFormProps) {
   const [name, setName] = useState(defaultValues.name);
@@ -107,6 +117,39 @@ export function ProjectSettingsForm({
       });
     }
   };
+
+  const [isBillingPortalPending, startBillingPortalTransition] =
+    useTransition();
+
+  const handleManageSubscription = () => {
+    startBillingPortalTransition(async () => {
+      const response = await fetch("/api/billing/portal", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        url?: string;
+      } | null;
+
+      if (!response.ok || !payload?.url) {
+        toast.error(
+          payload?.error ?? "Could not open billing portal right now.",
+        );
+        return;
+      }
+
+      window.location.assign(payload.url);
+    });
+  };
+
+  const formattedRenewalDate = billing.renewsAt
+    ? format(new Date(billing.renewsAt), "PPP")
+    : null;
+  const formattedEndDate = billing.endsAt
+    ? format(new Date(billing.endsAt), "PPP")
+    : null;
 
   return (
     <section className="space-y-5">
@@ -252,6 +295,92 @@ export function ProjectSettingsForm({
           </Button>
         </div>
       </form>
+
+      <section className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+        <p className="text-xs font-semibold tracking-[0.12em] text-subtle uppercase">
+          Billing
+        </p>
+
+        {isPro ? (
+          <div className="rounded-xl border border-border bg-background p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="mb-1 flex items-center gap-2">
+                  <span className="text-sm font-semibold text-foreground">
+                    BearLog Pro
+                  </span>
+                  <span className="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                    {billing.status === "on_trial" ? "Trial" : "Active"}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  {billing.status === "on_trial"
+                    ? formattedEndDate
+                      ? `Trial ends ${formattedEndDate}`
+                      : "Trial period currently active."
+                    : formattedRenewalDate
+                      ? `Renews ${formattedRenewalDate}`
+                      : "Subscription is currently active."}
+                </p>
+              </div>
+
+              <Button
+                type="button"
+                onClick={handleManageSubscription}
+                disabled={!billing.hasSubscription || isBillingPortalPending}
+                className="rounded-full"
+              >
+                {isBillingPortalPending ? "Opening..." : "Manage subscription"}
+              </Button>
+            </div>
+
+            <div className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-2">
+              {[
+                "Custom CSS for widget and public pages",
+                "Email notifications with your provider",
+                "Custom domain support",
+                "Remove BearLog branding",
+              ].map((feature) => (
+                <div
+                  key={feature}
+                  className="flex items-center gap-2 text-xs text-muted-foreground"
+                >
+                  <Check className="size-3.5 shrink-0 text-emerald-500" />
+                  <span>{feature}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="rounded-xl border-2 border-dashed border-border p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="max-w-lg">
+                <p className="text-sm font-semibold text-foreground">
+                  You are on the free plan
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Upgrade to Pro for $9/mo to unlock custom CSS, email
+                  notifications, custom domain, and branding removal.
+                </p>
+              </div>
+
+              {billing.checkoutUrl ? (
+                <Button asChild className="rounded-full">
+                  <Link href={billing.checkoutUrl} data-lemon-squeezy="true">
+                    <Sparkles className="size-4" />
+                    Upgrade to Pro - $9/mo
+                  </Link>
+                </Button>
+              ) : (
+                <Button type="button" disabled className="rounded-full">
+                  <Sparkles className="size-4" />
+                  Checkout unavailable
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
 
       <section className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
         <p className="text-xs font-semibold tracking-[0.12em] text-subtle uppercase">
