@@ -15,6 +15,13 @@
   button.type = "button";
   button.setAttribute("aria-label", "Open changelog");
 
+  const buttonLabel = document.createElement("span");
+  const unreadDot = document.createElement("span");
+  unreadDot.className = "bearlog-widget-button-dot";
+  unreadDot.setAttribute("aria-hidden", "true");
+  button.appendChild(buttonLabel);
+  button.appendChild(unreadDot);
+
   const modal = document.createElement("div");
   modal.id = "bearlog-widget-modal";
   modal.setAttribute("aria-hidden", "true");
@@ -26,6 +33,7 @@
 
   let isOpen = false;
   let isLoaded = false;
+  let latestPublishedAtMs = 0;
 
   const config = {
     position: script.getAttribute("data-position") || "bottom-right",
@@ -38,6 +46,8 @@
     showSubscribe: false,
     publicUrl: "",
   };
+
+  const storageKey = `bearlog-widget-last-viewed:${projectSlug}`;
 
   const mountNodes = () => {
     if (button.isConnected && modal.isConnected) {
@@ -92,6 +102,61 @@
     return /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#1E40AF";
   }
 
+  function readLastViewedAtMs() {
+    try {
+      const value = window.localStorage.getItem(storageKey);
+      if (!value) return 0;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : 0;
+    } catch (_error) {
+      return 0;
+    }
+  }
+
+  function writeLastViewedAtMs(value) {
+    try {
+      window.localStorage.setItem(storageKey, String(value));
+    } catch (_error) {
+      // noop
+    }
+  }
+
+  function refreshUnreadIndicator() {
+    const hasUnread =
+      latestPublishedAtMs > 0 && readLastViewedAtMs() < latestPublishedAtMs;
+    unreadDot.style.display = hasUnread ? "inline-block" : "none";
+  }
+
+  function markAsViewed() {
+    if (latestPublishedAtMs <= 0) {
+      return;
+    }
+
+    writeLastViewedAtMs(Date.now());
+    refreshUnreadIndicator();
+  }
+
+  function computeLatestPublishedAtMs(posts) {
+    if (!Array.isArray(posts) || posts.length === 0) {
+      return 0;
+    }
+
+    let latest = 0;
+
+    for (let i = 0; i < posts.length; i += 1) {
+      const raw =
+        posts[i] && typeof posts[i].publishedAt === "string"
+          ? posts[i].publishedAt
+          : "";
+      const ms = raw ? Date.parse(raw) : 0;
+      if (!Number.isNaN(ms) && ms > latest) {
+        latest = ms;
+      }
+    }
+
+    return latest;
+  }
+
   function applyStyles() {
     const isSlot = config.mode === "slot";
 
@@ -101,6 +166,7 @@
       buttonCss =
         "#bearlog-widget-button{" +
         "display:inline-flex;" +
+        "position:relative;" +
         "align-items:center;" +
         "gap:6px;" +
         `background:${config.color};` +
@@ -168,6 +234,7 @@
 
     const sharedCss =
       ".bearlog-widget-loading{padding:18px;text-align:center;font-size:13px;color:#6b7280;}" +
+      ".bearlog-widget-button-dot{display:none;position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:999px;background:#ef4444;box-shadow:0 0 0 2px #fff;pointer-events:none;}" +
       ".bearlog-widget-list{margin:0;padding:0;list-style:none;}" +
       ".bearlog-widget-item{padding:0;border-bottom:none;}" +
       ".bearlog-widget-header{cursor:pointer;padding:12px 14px;border-bottom:1px solid #f1f5f9;}" +
@@ -212,7 +279,7 @@
     styleTag.textContent =
       buttonCss + modalCss + sharedCss + (config.customCss || "");
 
-    button.textContent = config.text || "What's New";
+    buttonLabel.textContent = config.text || "What's New";
   }
 
   function categoryColor(category) {
@@ -461,6 +528,11 @@
 
       applyStyles();
       renderPosts(payload.posts || []);
+      latestPublishedAtMs = computeLatestPublishedAtMs(payload.posts || []);
+      refreshUnreadIndicator();
+      if (isOpen) {
+        markAsViewed();
+      }
       isLoaded = true;
     } catch (_error) {
       modal.innerHTML =
@@ -518,6 +590,8 @@
       }
       if (!isLoaded) {
         loadData();
+      } else {
+        markAsViewed();
       }
     } else if (document.body) {
       document.body.style.overflow = "";
@@ -526,7 +600,13 @@
 
   document.addEventListener("click", (event) => {
     if (!isOpen) return;
-    if (modal.contains(event.target) || event.target === button) return;
+    const target = event.target;
+    if (
+      target instanceof Node &&
+      (modal.contains(target) || button.contains(target))
+    ) {
+      return;
+    }
 
     isOpen = false;
     modal.classList.remove("open");
@@ -545,4 +625,5 @@
   }
 
   applyStyles();
+  loadData();
 })();

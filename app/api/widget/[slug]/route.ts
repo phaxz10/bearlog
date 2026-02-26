@@ -134,6 +134,7 @@ export async function GET(
       body: post.body,
       bodyHtml: await markdownToHtml(post.body ?? ""),
       category: post.category ?? "other",
+      publishedAt: post.published_at,
       date: post.published_at
         ? new Date(post.published_at).toLocaleDateString("en-US", {
             month: "short",
