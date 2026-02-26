@@ -2,11 +2,13 @@
 
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { Check, Info, Lock, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, Info, Lock, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
+  deleteAllProjectPostsAction,
+  deleteProjectAction,
   updateProjectGeneralAction,
   updateProjectPublicPageCssAction,
 } from "@/app/dashboard/[slug]/settings/actions";
@@ -72,6 +74,9 @@ export function ProjectSettingsForm({
   const [publicPageCustomCss, setPublicPageCustomCss] = useState(
     defaultValues.publicPageCustomCss,
   );
+  const [deletePostsConfirmation, setDeletePostsConfirmation] = useState("");
+  const [deleteProjectConfirmation, setDeleteProjectConfirmation] =
+    useState("");
 
   const saveGeneralMutation = useMutation({
     mutationFn: () =>
@@ -179,10 +184,48 @@ export function ProjectSettingsForm({
     },
   });
 
+  const deleteAllPostsMutation = useMutation({
+    mutationFn: () =>
+      deleteAllProjectPostsAction({
+        projectSlug,
+        confirmation: deletePostsConfirmation,
+      }),
+    onSuccess: (result) => {
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      setDeletePostsConfirmation("");
+      toast.success("All posts deleted.");
+      router.refresh();
+    },
+  });
+
+  const deleteProjectMutation = useMutation({
+    mutationFn: () =>
+      deleteProjectAction({
+        projectSlug,
+        confirmation: deleteProjectConfirmation,
+      }),
+    onSuccess: (result) => {
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      toast.success("Project deleted.");
+      router.push("/dashboard");
+      router.refresh();
+    },
+  });
+
   const isGeneralPending = saveGeneralMutation.isPending;
   const isCssPending = savePublicCssMutation.isPending;
   const isBillingPortalPending = openBillingPortalMutation.isPending;
   const isUpgradePending = openUpgradeMutation.isPending;
+  const isDeleteAllPostsPending = deleteAllPostsMutation.isPending;
+  const isDeleteProjectPending = deleteProjectMutation.isPending;
 
   const pollingStartedAtRef = useRef<number | null>(
     billing.shouldPollForUpgrade && !isProNow ? Date.now() : null,
@@ -293,12 +336,30 @@ export function ProjectSettingsForm({
     openUpgradeMutation.mutate();
   };
 
+  const handleDeleteAllPosts = () => {
+    if (isDeleteAllPostsPending) {
+      return;
+    }
+
+    deleteAllPostsMutation.mutate();
+  };
+
+  const handleDeleteProject = () => {
+    if (isDeleteProjectPending) {
+      return;
+    }
+
+    deleteProjectMutation.mutate();
+  };
+
   const formattedRenewalDate = billingRenewsAt
     ? format(new Date(billingRenewsAt), "PPP")
     : null;
   const formattedEndDate = billingEndsAt
     ? format(new Date(billingEndsAt), "PPP")
     : null;
+  const canDeleteAllPosts = deletePostsConfirmation === "DELETE ALL POSTS";
+  const canDeleteProject = deleteProjectConfirmation === projectSlug;
 
   return (
     <section className="space-y-5">
@@ -573,6 +634,96 @@ export function ProjectSettingsForm({
                 ? "BYOK email provider setup is next to be wired."
                 : "Upgrade to Pro to send changelog emails."}
             </p>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 sm:p-6">
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 inline-flex size-8 items-center justify-center rounded-full bg-destructive/15 text-destructive">
+            <AlertTriangle className="size-4" />
+          </span>
+          <div>
+            <p className="text-xs font-semibold tracking-[0.12em] text-destructive uppercase">
+              Danger zone
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Irreversible actions. Double-check before continuing.
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-xl border border-border bg-surface p-4">
+            <h2 className="text-sm font-semibold text-foreground">
+              Delete all posts
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Removes every changelog post in this project and any reactions
+              attached to those posts.
+            </p>
+
+            <label className="mt-3 block space-y-1.5">
+              <span className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                Type DELETE ALL POSTS to confirm
+              </span>
+              <input
+                value={deletePostsConfirmation}
+                onChange={(event) =>
+                  setDeletePostsConfirmation(event.target.value)
+                }
+                spellCheck={false}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm text-foreground"
+              />
+            </label>
+
+            <div className="mt-4 flex justify-end">
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={handleDeleteAllPosts}
+                disabled={!canDeleteAllPosts || isDeleteAllPostsPending}
+                className="rounded-full"
+              >
+                {isDeleteAllPostsPending ? "Deleting..." : "Delete all posts"}
+              </Button>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-destructive/35 bg-surface p-4">
+            <h2 className="text-sm font-semibold text-foreground">
+              Delete project
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Permanently removes this project, all posts, and all subscribers.
+              This cannot be undone.
+            </p>
+
+            <label className="mt-3 block space-y-1.5">
+              <span className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                Type project slug ({projectSlug}) to confirm
+              </span>
+              <input
+                value={deleteProjectConfirmation}
+                onChange={(event) =>
+                  setDeleteProjectConfirmation(event.target.value)
+                }
+                spellCheck={false}
+                className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm text-foreground"
+              />
+            </label>
+
+            <div className="mt-4 flex justify-end">
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={handleDeleteProject}
+                disabled={!canDeleteProject || isDeleteProjectPending}
+                className="rounded-full"
+              >
+                {isDeleteProjectPending ? "Deleting..." : "Delete project"}
+              </Button>
+            </div>
           </div>
         </div>
       </section>
