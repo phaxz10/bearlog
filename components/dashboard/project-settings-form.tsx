@@ -506,7 +506,10 @@ export function ProjectSettingsForm({
         </div>
       </form>
 
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <section
+        id="billing"
+        className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6"
+      >
         <p className="text-xs font-semibold tracking-[0.12em] text-subtle uppercase">
           Billing
         </p>

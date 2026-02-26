@@ -85,7 +85,10 @@ export default function PrivacyPage() {
           </p>
           <p>
             Lemon Squeezy handles payment data under its own policy:{" "}
-            <a className='text-black dark:text-white' href="https://www.lemonsqueezy.com/privacy">
+            <a
+              className="text-black dark:text-white"
+              href="https://www.lemonsqueezy.com/privacy"
+            >
               lemonsqueezy.com/privacy
             </a>
             .
@@ -183,8 +186,8 @@ export default function PrivacyPage() {
             access controls in our database.
           </p>
           <p>
-            API keys you provide (for example Resend) are encrypted
-            before storage using AES-256.
+            API keys you provide (for example Resend) are encrypted before
+            storage using AES-256.
           </p>
           <p>If you discover a security issue, contact security@bearlog.app.</p>
 
