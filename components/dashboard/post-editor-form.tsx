@@ -202,7 +202,7 @@ export function PostEditorForm({
           }
 
           if (result.postId) {
-            router.replace(`/dashboard/${projectSlug}/posts/${result.postId}`);
+            router.replace(`/dashboard/${projectSlug}`);
             router.refresh();
             return;
           }
