@@ -1,4 +1,6 @@
-import { ComingSoon } from "@/components/dashboard/coming-soon";
+import { redirect } from "next/navigation";
+import { PostEditorForm } from "@/components/dashboard/post-editor-form";
+import { requireUser } from "@/lib/auth/require-user";
 
 type NewPostPageProps = {
   params: Promise<unknown>;
@@ -7,11 +9,27 @@ type NewPostPageProps = {
 export default async function NewPostPage({ params }: NewPostPageProps) {
   const { slug } = (await params) as { slug: string };
 
+  const { supabase, user } = await requireUser();
+  const { data: project, error } = await supabase
+    .from("projects")
+    .select("id")
+    .eq("slug", slug)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!project) {
+    redirect("/dashboard");
+  }
+
   return (
-    <ComingSoon
-      title="New post editor"
-      description="The markdown editor, category selection, and publish workflow will be implemented in the next iteration."
+    <PostEditorForm
       projectSlug={slug}
+      mode="create"
+      isPro={Boolean(user.is_pro)}
     />
   );
 }

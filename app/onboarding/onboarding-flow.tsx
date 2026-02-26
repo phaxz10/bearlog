@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import {
   completeOnboardingAction,
   createFirstProjectAction,
@@ -13,6 +13,7 @@ import {
   type CompleteOnboardingInput,
   onboardingInputSchema,
 } from "@/app/onboarding/schema";
+import { MarkdownEditor } from "@/components/markdown-editor";
 import { toProjectSlug } from "@/lib/projects/slug";
 
 const onboardingSteps = [
@@ -62,6 +63,7 @@ export function OnboardingFlow({
 
   const {
     register,
+    control,
     watch,
     trigger,
     handleSubmit,
@@ -352,24 +354,28 @@ export function OnboardingFlow({
               ) : null}
             </label>
 
-            <label className="block space-y-2">
+            <div className="space-y-2">
               <span className="text-sm font-semibold text-foreground">
                 Post body
               </span>
-              <textarea
-                {...register("firstPostBody", {
-                  required: "Post body is required",
-                  minLength: { value: 20, message: "Add a bit more detail" },
-                })}
-                rows={9}
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-bear"
+              <Controller
+                name="firstPostBody"
+                control={control}
+                render={({ field }) => (
+                  <MarkdownEditor
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Write your first release update in markdown..."
+                    height={320}
+                  />
+                )}
               />
               {errors.firstPostBody ? (
                 <p className="text-sm text-danger">
                   {errors.firstPostBody.message}
                 </p>
               ) : null}
-            </label>
+            </div>
           </div>
         ) : null}
 

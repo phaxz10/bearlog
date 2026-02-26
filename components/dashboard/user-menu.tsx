@@ -2,7 +2,6 @@
 
 import { LogOut, Settings } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
+import { useTheme } from "@/lib/theme/use-theme";
 
 type DashboardUserMenuProps = {
   fullName: string | null;
@@ -22,15 +22,6 @@ type DashboardUserMenuProps = {
   projectSlug: string;
 };
 
-type Theme = "light" | "dark";
-
-function applyTheme(theme: Theme) {
-  document.documentElement.setAttribute("data-theme", theme);
-  localStorage.setItem("theme", theme);
-  // biome-ignore lint/suspicious/noDocumentCookie: Theme must be readable in server-side layout rendering.
-  document.cookie = `theme=${theme}; path=/; max-age=31536000; samesite=lax`;
-}
-
 export function DashboardUserMenu({
   fullName,
   email,
@@ -38,29 +29,7 @@ export function DashboardUserMenu({
   projectSlug,
 }: DashboardUserMenuProps) {
   const fallback = fullName?.charAt(0)?.toUpperCase() ?? "U";
-  const [theme, setTheme] = useState<Theme>("light");
-
-  useEffect(() => {
-    const htmlTheme = document.documentElement.getAttribute("data-theme");
-    if (htmlTheme === "light" || htmlTheme === "dark") {
-      setTheme(htmlTheme);
-      return;
-    }
-
-    const savedTheme = localStorage.getItem("theme");
-    if (savedTheme === "light" || savedTheme === "dark") {
-      setTheme(savedTheme);
-      applyTheme(savedTheme);
-      return;
-    }
-
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)",
-    ).matches;
-    const resolvedTheme: Theme = prefersDark ? "dark" : "light";
-    setTheme(resolvedTheme);
-    applyTheme(resolvedTheme);
-  }, []);
+  const { theme, setTheme } = useTheme();
 
   const isDark = theme === "dark";
 
@@ -101,9 +70,7 @@ export function DashboardUserMenu({
             checked={isDark}
             aria-label="Toggle dark mode"
             onCheckedChange={(checked) => {
-              const nextTheme: Theme = checked ? "dark" : "light";
-              setTheme(nextTheme);
-              applyTheme(nextTheme);
+              setTheme(checked ? "dark" : "light");
             }}
           />
         </DropdownMenuItem>

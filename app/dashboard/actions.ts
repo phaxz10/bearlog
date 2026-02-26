@@ -2,6 +2,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import {
+  createPostActionSchema,
+  updatePostActionSchema,
+} from "@/app/dashboard/post-editor-schema";
 import { requireUser } from "@/lib/auth/require-user";
 import { resolveUniqueProjectSlug } from "@/lib/projects/slug";
 import type { Database } from "@/lib/supabase/types";
@@ -75,6 +79,117 @@ async function ensureProjectOwnership(
   }
 
   return { supabase, projectId: project.id };
+}
+
+function resolvePublishedAt(status: PostStatus, publishDate?: string) {
+  if (status !== "published") {
+    return null;
+  }
+
+  if (!publishDate) {
+    return new Date().toISOString();
+  }
+
+  const parsedDate = new Date(`${publishDate}T12:00:00.000Z`);
+  if (Number.isNaN(parsedDate.getTime())) {
+    return new Date().toISOString();
+  }
+
+  return parsedDate.toISOString();
+}
+
+export async function createPostAction(input: unknown) {
+  const parsed = createPostActionSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid post data." };
+  }
+
+  try {
+    const { user, supabase } = await requireUser();
+    const { projectId } = await ensureProjectOwnership(
+      supabase,
+      parsed.data.projectSlug,
+      user.id,
+    );
+
+    const payload: Database["public"]["Tables"]["changelog_posts"]["Insert"] = {
+      project_id: projectId,
+      title: parsed.data.title,
+      body: parsed.data.body,
+      category: parsed.data.category,
+      status: parsed.data.status,
+      published_at: resolvePublishedAt(
+        parsed.data.status,
+        parsed.data.publishDate,
+      ),
+    };
+
+    const { data: post, error } = await supabase
+      .from("changelog_posts")
+      .insert(payload)
+      .select("id")
+      .single();
+
+    if (error || !post) {
+      return { error: error?.message ?? "Could not create post." };
+    }
+
+    revalidatePath(`/dashboard/${parsed.data.projectSlug}`);
+    revalidatePath(`/dashboard/${parsed.data.projectSlug}/posts/${post.id}`);
+
+    return { success: true, postId: post.id };
+  } catch {
+    return { error: "Could not create this post right now." };
+  }
+}
+
+export async function updatePostAction(input: unknown) {
+  const parsed = updatePostActionSchema.safeParse(input);
+
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid post data." };
+  }
+
+  try {
+    const { user, supabase } = await requireUser();
+    const { projectId } = await ensureProjectOwnership(
+      supabase,
+      parsed.data.projectSlug,
+      user.id,
+    );
+
+    const payload: Database["public"]["Tables"]["changelog_posts"]["Update"] = {
+      title: parsed.data.title,
+      body: parsed.data.body,
+      category: parsed.data.category,
+      status: parsed.data.status,
+      published_at: resolvePublishedAt(
+        parsed.data.status,
+        parsed.data.publishDate,
+      ),
+      updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
+      .from("changelog_posts")
+      .update(payload)
+      .eq("id", parsed.data.postId)
+      .eq("project_id", projectId);
+
+    if (error) {
+      return { error: error.message };
+    }
+
+    revalidatePath(`/dashboard/${parsed.data.projectSlug}`);
+    revalidatePath(
+      `/dashboard/${parsed.data.projectSlug}/posts/${parsed.data.postId}`,
+    );
+
+    return { success: true };
+  } catch {
+    return { error: "Could not save this post right now." };
+  }
 }
 
 export async function togglePostStatusAction(

@@ -238,6 +238,60 @@ body {
   font-family: var(--font-sans);
 }
 
+.markdown-editor-shell .w-md-editor {
+  background-color: hsl(var(--surface));
+  color: hsl(var(--foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: calc(var(--radius) + 2px);
+  box-shadow: none;
+}
+
+.markdown-editor-shell .w-md-editor-toolbar {
+  background-color: hsl(var(--surface-alt));
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.markdown-editor-shell .w-md-editor-toolbar button {
+  color: hsl(var(--muted-foreground));
+}
+
+.markdown-editor-shell .w-md-editor-toolbar button:hover {
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--accent));
+}
+
+.markdown-editor-shell .w-md-editor-toolbar svg {
+  fill: currentColor;
+}
+
+.markdown-editor-shell .w-md-editor-text,
+.markdown-editor-shell .w-md-editor-text-pre,
+.markdown-editor-shell .w-md-editor-preview,
+.markdown-editor-shell .wmde-markdown,
+.markdown-editor-shell .wmde-markdown-var,
+.markdown-editor-shell .w-md-editor-text-pre > code {
+  background-color: hsl(var(--surface));
+  color: hsl(var(--foreground));
+}
+
+.markdown-editor-shell .w-md-editor-text-input {
+  background-color: transparent;
+}
+
+.markdown-editor-shell .w-md-editor-text-input::placeholder {
+  color: hsl(var(--subtle));
+}
+
+.markdown-editor-shell .w-md-editor-text-input,
+.markdown-editor-shell .w-md-editor-text-pre,
+.markdown-editor-shell .w-md-editor-preview {
+  border-color: hsl(var(--border));
+}
+
+.markdown-editor-shell .w-md-editor-bar {
+  background-color: hsl(var(--border));
+}
+
 .landing-shell {
   background:
     radial-gradient(

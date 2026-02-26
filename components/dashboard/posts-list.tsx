@@ -20,7 +20,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useUrlFilter } from "@/lib/hooks/use-url-filter";
 import type { Database } from "@/lib/supabase/types";
+import { Trash2 } from "lucide-react";
 
 type CategoryFilter = "all" | Database["public"]["Enums"]["post_category"];
 
@@ -48,6 +50,14 @@ const categoryFilters: Array<{ value: CategoryFilter; label: string }> = [
   { value: "other", label: "Other" },
 ];
 
+const categoryFilterValues: readonly CategoryFilter[] = [
+  "all",
+  "feature",
+  "fix",
+  "improvement",
+  "other",
+];
+
 const categoryStyles: Record<
   Database["public"]["Enums"]["post_category"],
   { badge: string; text: string }
@@ -72,7 +82,11 @@ function formatPostDate(dateValue: string | null) {
 }
 
 export function PostsList({ projectSlug, posts }: PostsListProps) {
-  const [activeFilter, setActiveFilter] = useState<CategoryFilter>("all");
+  const [activeFilter, setActiveFilter] = useUrlFilter<CategoryFilter>({
+    key: "category",
+    defaultValue: "all",
+    allowedValues: categoryFilterValues,
+  });
   const [activePostId, setActivePostId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -259,9 +273,9 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
                         <Button
                           variant="destructive"
                           size="sm"
-                          className="rounded-full opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                          className="rounded-full"
                         >
-                          Delete
+                          <Trash2 />
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent size="sm">
