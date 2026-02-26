@@ -78,6 +78,7 @@ export type Database = {
           user_id: string
           widget_color: string | null
           widget_custom_css: string | null
+          widget_mode: string
           widget_position: string | null
           widget_text: string | null
         }
@@ -97,6 +98,7 @@ export type Database = {
           user_id: string
           widget_color?: string | null
           widget_custom_css?: string | null
+          widget_mode?: string
           widget_position?: string | null
           widget_text?: string | null
         }
@@ -116,6 +118,7 @@ export type Database = {
           user_id?: string
           widget_color?: string | null
           widget_custom_css?: string | null
+          widget_mode?: string
           widget_position?: string | null
           widget_text?: string | null
         }

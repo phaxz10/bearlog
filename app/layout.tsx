@@ -7,6 +7,7 @@ import {
 import { cookies } from "next/headers";
 import { QueryProvider } from "@/components/providers/query-provider";
 import "./globals.css";
+import Script from "next/script";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://bearlog.app";
 
@@ -97,6 +98,15 @@ export default async function RootLayout({
 
   return (
     <html lang="en" data-theme={themeMode} suppressHydrationWarning>
+      {process.env.NODE_ENV === "development" && (
+        <head>
+          <Script
+            src="//unpkg.com/react-scan/dist/auto.global.js"
+            crossOrigin="anonymous"
+            strategy="beforeInteractive"
+          />
+        </head>
+      )}
       <body
         className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} ${sourceSerif.variable} font-sans antialiased`}
       >

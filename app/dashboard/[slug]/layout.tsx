@@ -5,6 +5,7 @@ import { ProjectSwitcher } from "@/components/dashboard/project-switcher";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { DashboardUserMenu } from "@/components/dashboard/user-menu";
 import { requireUser } from "@/lib/auth/require-user";
+import { isProUser } from "@/lib/billing/entitlements";
 import {
   getUserProjects,
   redirectToProjectOrOnboarding,
@@ -28,6 +29,7 @@ export default async function DashboardSlugLayout({
 }: DashboardLayoutProps) {
   const { slug } = (await params) as { slug: string };
   const { user, supabase } = await requireUser();
+  const userIsPro = isProUser(user);
   const projects = await getUserProjects(supabase, user.id);
 
   if (projects.length === 0) {
@@ -87,7 +89,7 @@ export default async function DashboardSlugLayout({
               items={dashboardNavItems}
             />
 
-            {!user.is_pro ? (
+            {!userIsPro ? (
               <div className="mt-4 rounded-xl border border-warning/30 bg-warning-bg p-3 text-xs text-warning">
                 Upgrade to unlock Pro dashboard features.
               </div>

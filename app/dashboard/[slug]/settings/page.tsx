@@ -1,4 +1,7 @@
-import { ComingSoon } from "@/components/dashboard/coming-soon";
+import { redirect } from "next/navigation";
+import { ProjectSettingsForm } from "@/components/dashboard/project-settings-form";
+import { requireUser } from "@/lib/auth/require-user";
+import { isProUser } from "@/lib/billing/entitlements";
 
 type SettingsPageProps = {
   params: Promise<unknown>;
@@ -6,12 +9,36 @@ type SettingsPageProps = {
 
 export default async function SettingsPage({ params }: SettingsPageProps) {
   const { slug } = (await params) as { slug: string };
+  const { supabase, user } = await requireUser();
+
+  const { data: project, error } = await supabase
+    .from("projects")
+    .select(
+      "name, description, custom_domain, email_api_provider, email_api_key",
+    )
+    .eq("slug", slug)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  if (!project) {
+    redirect("/dashboard");
+  }
 
   return (
-    <ComingSoon
-      title="Project settings"
-      description="General, domain, notifications, and danger zone controls will be introduced in later milestones."
+    <ProjectSettingsForm
       projectSlug={slug}
+      isPro={isProUser(user)}
+      defaultValues={{
+        name: project.name,
+        description: project.description ?? "",
+        customDomain: project.custom_domain ?? "",
+        emailApiProvider: project.email_api_provider ?? "resend",
+        hasEmailApiKey: Boolean(project.email_api_key),
+      }}
     />
   );
 }

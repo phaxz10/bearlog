@@ -1,0 +1,479 @@
+(() => {
+  const script = document.currentScript;
+  if (!script) return;
+
+  const projectSlug = script.getAttribute("data-project");
+  if (!projectSlug) return;
+
+  const apiBase = new URL(script.src, window.location.href).origin;
+
+  const styleTag = document.createElement("style");
+  document.head.appendChild(styleTag);
+
+  const button = document.createElement("button");
+  button.id = "bearlog-widget-button";
+  button.type = "button";
+  button.setAttribute("aria-label", "Open changelog");
+
+  const modal = document.createElement("div");
+  modal.id = "bearlog-widget-modal";
+  modal.setAttribute("aria-hidden", "true");
+
+  const loading = document.createElement("div");
+  loading.textContent = "Loading updates...";
+  loading.className = "bearlog-widget-loading";
+  modal.appendChild(loading);
+
+  let isOpen = false;
+  let isLoaded = false;
+
+  const config = {
+    position: script.getAttribute("data-position") || "bottom-right",
+    color: script.getAttribute("data-color") || "#1E40AF",
+    text: script.getAttribute("data-text") || "What's New",
+    mode: script.getAttribute("data-mode") || "floating",
+    slotId: script.getAttribute("data-slot") || "bearlog-widget-slot",
+    customCss: "",
+    showBranding: true,
+    publicUrl: "",
+  };
+
+  const mountNodes = () => {
+    if (button.isConnected && modal.isConnected) {
+      return;
+    }
+
+    if (!document.body) {
+      return;
+    }
+
+    if (config.mode === "slot") {
+      const slot = document.getElementById(config.slotId);
+
+      if (!slot) {
+        console.warn(
+          `[BearLog] Slot mode: could not find element with id="${config.slotId}". Add <div id="${config.slotId}"></div> and keep the script tag deferred. Falling back to floating mode.`,
+        );
+        config.mode = "floating";
+        document.body.appendChild(button);
+      } else {
+        slot.innerHTML = "";
+        slot.appendChild(button);
+      }
+    } else {
+      document.body.appendChild(button);
+    }
+
+    document.body.appendChild(modal);
+  };
+
+  mountNodes();
+
+  if (!document.body) {
+    document.addEventListener("DOMContentLoaded", mountNodes, { once: true });
+  }
+
+  function toValidPosition(value) {
+    if (
+      value === "bottom-right" ||
+      value === "bottom-left" ||
+      value === "top-right" ||
+      value === "top-left"
+    ) {
+      return value;
+    }
+
+    return "bottom-right";
+  }
+
+  function toValidColor(value) {
+    if (typeof value !== "string") return "#1E40AF";
+    return /^#[0-9a-fA-F]{6}$/.test(value) ? value : "#1E40AF";
+  }
+
+  function applyStyles() {
+    const isSlot = config.mode === "slot";
+
+    let buttonCss = "";
+
+    if (isSlot) {
+      buttonCss =
+        "#bearlog-widget-button{" +
+        "display:inline-flex;" +
+        "align-items:center;" +
+        "gap:6px;" +
+        `background:${config.color};` +
+        "color:#fff;" +
+        "border:none;" +
+        "border-radius:999px;" +
+        "padding:10px 16px;" +
+        "font-size:13px;" +
+        "font-weight:600;" +
+        "line-height:1;" +
+        "cursor:pointer;" +
+        "white-space:nowrap;" +
+        "box-shadow:0 4px 12px rgba(0,0,0,0.15);" +
+        "}";
+    } else {
+      const sideRule =
+        config.position.indexOf("right") >= 0 ? "right:24px;" : "left:24px;";
+      const vertRule =
+        config.position.indexOf("top") === 0 ? "top:24px;" : "bottom:24px;";
+
+      buttonCss =
+        "#bearlog-widget-button{" +
+        "position:fixed;" +
+        sideRule +
+        vertRule +
+        "z-index:9998;" +
+        `background:${config.color};` +
+        "color:#fff;" +
+        "border:none;" +
+        "border-radius:999px;" +
+        "padding:10px 16px;" +
+        "font-size:13px;" +
+        "font-weight:600;" +
+        "line-height:1;" +
+        "cursor:pointer;" +
+        "box-shadow:0 8px 22px rgba(0,0,0,0.2);" +
+        "}";
+    }
+
+    const sideRule =
+      config.position.indexOf("right") >= 0 ? "right:24px;" : "left:24px;";
+    const modalVertRule =
+      config.position.indexOf("top") === 0 ? "top:72px;" : "bottom:72px;";
+
+    const modalCss =
+      "#bearlog-widget-modal{" +
+      "display:none;" +
+      "position:fixed;" +
+      (isSlot ? "top:0;left:0;" : sideRule + modalVertRule) +
+      "z-index:9999;" +
+      "width:min(360px,calc(100vw - 32px));" +
+      "max-height:420px;" +
+      "overflow:auto;" +
+      "scrollbar-width:none;" +
+      "-ms-overflow-style:none;" +
+      "background:#fff;" +
+      "color:#111827;" +
+      "border:1px solid #e5e7eb;" +
+      "border-radius:14px;" +
+      "box-shadow:0 16px 40px rgba(15,23,42,0.25);" +
+      "font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;" +
+      "}" +
+      "#bearlog-widget-modal.open{display:block;}" +
+      "#bearlog-widget-modal::-webkit-scrollbar{display:none;}";
+
+    const sharedCss =
+      ".bearlog-widget-loading{padding:18px;text-align:center;font-size:13px;color:#6b7280;}" +
+      ".bearlog-widget-list{margin:0;padding:0;list-style:none;}" +
+      ".bearlog-widget-item{padding:0;border-bottom:none;}" +
+      ".bearlog-widget-header{cursor:pointer;padding:12px 14px;border-bottom:1px solid #f1f5f9;}" +
+      ".bearlog-widget-header:hover{background:#f8fafc;}" +
+      ".bearlog-widget-header--open{background:#f8fafc;}" +
+      ".bearlog-widget-category{display:inline-block;margin-bottom:6px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;text-transform:capitalize;background:#e2e8f0;color:#0f172a;}" +
+      ".bearlog-widget-title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:2px;}" +
+      ".bearlog-widget-title{font-size:13px;font-weight:600;color:#111827;margin:0;}" +
+      ".bearlog-widget-chevron{font-size:16px;line-height:1;color:#94a3b8;flex-shrink:0;margin-top:1px;transition:color 0.15s;}" +
+      ".bearlog-widget-header--open .bearlog-widget-chevron{color:#64748b;}" +
+      ".bearlog-widget-date{margin:4px 0 0;font-size:11px;color:#64748b;}" +
+      ".bearlog-widget-body{display:none;padding:0 14px 14px 14px;}" +
+      ".bearlog-widget-body[aria-hidden='false']{display:block;}" +
+      ".bearlog-widget-body p{font-size:13px;color:#374151;line-height:1.6;margin:0 0 8px;}" +
+      ".bearlog-widget-body p:last-child{margin-bottom:0;}" +
+      ".bearlog-widget-body ul,.bearlog-widget-body ol{font-size:13px;color:#374151;line-height:1.6;padding-left:18px;margin:0 0 8px;}" +
+      ".bearlog-widget-body li{margin-bottom:3px;}" +
+      ".bearlog-widget-body code{font-size:11px;background:#f1f5f9;padding:1px 5px;border-radius:4px;font-family:monospace;}" +
+      ".bearlog-widget-body pre{background:#f1f5f9;padding:10px;border-radius:8px;overflow-x:auto;margin:0 0 8px;}" +
+      ".bearlog-widget-body pre code{background:none;padding:0;}" +
+      ".bearlog-widget-body pre code.hljs{display:block;background:transparent;color:#334155;}" +
+      ".bearlog-widget-body .hljs-comment,.bearlog-widget-body .hljs-quote{color:#64748b;}" +
+      ".bearlog-widget-body .hljs-keyword,.bearlog-widget-body .hljs-selector-tag,.bearlog-widget-body .hljs-type,.bearlog-widget-body .hljs-literal,.bearlog-widget-body .hljs-name,.bearlog-widget-body .hljs-section,.bearlog-widget-body .hljs-link{color:#7c3aed;}" +
+      ".bearlog-widget-body .hljs-string,.bearlog-widget-body .hljs-title,.bearlog-widget-body .hljs-built_in,.bearlog-widget-body .hljs-bullet,.bearlog-widget-body .hljs-symbol,.bearlog-widget-body .hljs-addition{color:#047857;}" +
+      ".bearlog-widget-body .hljs-number,.bearlog-widget-body .hljs-variable,.bearlog-widget-body .hljs-template-variable,.bearlog-widget-body .hljs-attr,.bearlog-widget-body .hljs-attribute,.bearlog-widget-body .hljs-meta,.bearlog-widget-body .hljs-regexp,.bearlog-widget-body .hljs-deletion{color:#b45309;}" +
+      ".bearlog-widget-body .hljs-function,.bearlog-widget-body .hljs-title.function_,.bearlog-widget-body .hljs-title.class_,.bearlog-widget-body .hljs-class .hljs-title{color:#1d4ed8;}" +
+      ".bearlog-widget-body strong{font-weight:600;color:#111827;}" +
+      ".bearlog-widget-body a{color:#1d4ed8;text-decoration:underline;}" +
+      ".bearlog-widget-body img{max-width:100%;border-radius:6px;margin-bottom:8px;}" +
+      ".bearlog-widget-empty{padding:16px;font-size:13px;color:#6b7280;text-align:center;}" +
+      ".bearlog-widget-see-all{padding:10px 14px;border-top:1px solid #f1f5f9;}" +
+      ".bearlog-widget-see-all a{font-size:12px;color:#6b7280;text-decoration:none;font-weight:500;}" +
+      ".bearlog-widget-see-all a:hover{color:#374151;}" +
+      ".bearlog-widget-footer{padding:10px 12px;text-align:center;font-size:10px;color:#94a3b8;border-top:1px solid #f1f5f9;}" +
+      ".bearlog-widget-footer a{color:inherit;text-decoration:none;}";
+
+    styleTag.textContent =
+      buttonCss + modalCss + sharedCss + (config.customCss || "");
+
+    button.textContent = config.text || "What's New";
+  }
+
+  function categoryColor(category) {
+    if (category === "feature") return "background:#DBEAFE;color:#1E3A8A;";
+    if (category === "fix") return "background:#FEE2E2;color:#991B1B;";
+    if (category === "improvement") return "background:#DCFCE7;color:#166534;";
+    return "background:#E2E8F0;color:#0F172A;";
+  }
+
+  function renderPosts(posts) {
+    modal.innerHTML = "";
+
+    if (!posts || posts.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "bearlog-widget-empty";
+      empty.textContent = "No published updates yet.";
+      modal.appendChild(empty);
+      renderFooter();
+      return;
+    }
+
+    const visible = posts.slice(0, 8);
+
+    const list = document.createElement("ul");
+    list.className = "bearlog-widget-list";
+
+    for (let i = 0; i < visible.length; i += 1) {
+      const post = visible[i];
+      const item = document.createElement("li");
+      item.className = "bearlog-widget-item";
+
+      const header = document.createElement("div");
+      header.className = "bearlog-widget-header";
+      header.setAttribute("role", "button");
+      header.setAttribute("aria-expanded", "false");
+      header.setAttribute("aria-controls", `bearlog-body-${i}`);
+      header.setAttribute("tabindex", "0");
+
+      const category = document.createElement("span");
+      category.className = "bearlog-widget-category";
+      category.setAttribute("style", categoryColor(post.category));
+      category.textContent = post.category || "other";
+
+      const titleRow = document.createElement("div");
+      titleRow.className = "bearlog-widget-title-row";
+
+      const title = document.createElement("p");
+      title.className = "bearlog-widget-title";
+      title.textContent = post.title || "Update";
+
+      const chevron = document.createElement("span");
+      chevron.className = "bearlog-widget-chevron";
+      chevron.textContent = "+";
+      chevron.setAttribute("aria-hidden", "true");
+
+      titleRow.appendChild(title);
+      titleRow.appendChild(chevron);
+
+      const date = document.createElement("p");
+      date.className = "bearlog-widget-date";
+      date.textContent = post.date || "";
+
+      header.appendChild(category);
+      header.appendChild(titleRow);
+      header.appendChild(date);
+
+      const body = document.createElement("div");
+      body.className = "bearlog-widget-body";
+      body.id = `bearlog-body-${i}`;
+      body.setAttribute("aria-hidden", "true");
+
+      if (post.bodyHtml) {
+        body.innerHTML = post.bodyHtml;
+      } else if (post.body) {
+        const plain = document.createElement("p");
+        plain.textContent = post.body;
+        body.appendChild(plain);
+      } else {
+        body.style.display = "none";
+      }
+
+      item.appendChild(header);
+      item.appendChild(body);
+      list.appendChild(item);
+
+      function toggle() {
+        const isOpen = body.getAttribute("aria-hidden") === "false";
+        const allBodies = list.querySelectorAll(".bearlog-widget-body");
+        const allChevrons = list.querySelectorAll(".bearlog-widget-chevron");
+        const allHeaders = list.querySelectorAll(".bearlog-widget-header");
+
+        for (let j = 0; j < allBodies.length; j += 1) {
+          allBodies[j].setAttribute("aria-hidden", "true");
+          allChevrons[j].textContent = "+";
+          allHeaders[j].setAttribute("aria-expanded", "false");
+          allHeaders[j].classList.remove("bearlog-widget-header--open");
+        }
+
+        if (!isOpen) {
+          body.setAttribute("aria-hidden", "false");
+          chevron.textContent = "-";
+          header.setAttribute("aria-expanded", "true");
+          header.classList.add("bearlog-widget-header--open");
+        }
+      }
+
+      header.addEventListener("click", toggle);
+      header.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggle();
+        }
+      });
+    }
+
+    modal.appendChild(list);
+
+    const seeAll = document.createElement("div");
+    seeAll.className = "bearlog-widget-see-all";
+
+    const seeAllLink = document.createElement("a");
+    seeAllLink.href = config.publicUrl || `${apiBase}/u/${projectSlug}`;
+    seeAllLink.target = "_blank";
+    seeAllLink.rel = "noreferrer";
+    seeAllLink.textContent = "See all changes ->";
+
+    seeAll.appendChild(seeAllLink);
+    modal.appendChild(seeAll);
+
+    renderFooter();
+  }
+
+  function renderFooter() {
+    if (!config.showBranding) return;
+
+    const footer = document.createElement("div");
+    footer.className = "bearlog-widget-footer";
+    footer.append("Powered by ");
+
+    const link = document.createElement("a");
+    link.href = apiBase;
+    link.target = "_blank";
+    link.rel = "noreferrer";
+    link.textContent = "BearLog";
+
+    footer.appendChild(link);
+    modal.appendChild(footer);
+  }
+
+  async function loadData() {
+    try {
+      const response = await fetch(
+        `${apiBase}/api/widget/${encodeURIComponent(projectSlug)}`,
+      );
+      if (!response.ok) {
+        throw new Error("Failed to load widget data");
+      }
+
+      const payload = await response.json();
+      const project = payload.project || {};
+
+      config.mode =
+        script.getAttribute("data-mode") ||
+        (project.widgetMode === "slot" ? "slot" : "floating");
+      config.position = toValidPosition(
+        script.getAttribute("data-position") ||
+          project.widgetPosition ||
+          config.position,
+      );
+      config.color = toValidColor(
+        script.getAttribute("data-color") ||
+          project.widgetColor ||
+          config.color,
+      );
+      config.text =
+        script.getAttribute("data-text") ||
+        project.widgetText ||
+        config.text ||
+        "What's New";
+      config.customCss = project.widgetCustomCss || "";
+      config.showBranding = payload.branding !== false;
+      config.publicUrl = payload.publicUrl || `${apiBase}/u/${projectSlug}`;
+
+      applyStyles();
+      renderPosts(payload.posts || []);
+      isLoaded = true;
+    } catch (_error) {
+      modal.innerHTML =
+        '<div class="bearlog-widget-empty">Could not load updates.</div>';
+      isLoaded = true;
+    }
+  }
+
+  function positionModal() {
+    if (config.mode !== "slot") {
+      return;
+    }
+
+    const rect = button.getBoundingClientRect();
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const gap = 8;
+    const mw = Math.min(360, vw - 32);
+    const mh = 420;
+
+    let left = rect.left;
+    if (left + mw > vw - 16) left = vw - mw - 16;
+    left = Math.max(16, left);
+
+    const spaceBelow = vh - rect.bottom - gap;
+    const spaceAbove = rect.top - gap;
+    const minUseful = 180;
+
+    let top = "auto";
+    let bottom = "auto";
+
+    if (spaceBelow >= minUseful) {
+      top = `${rect.bottom + gap}px`;
+    } else if (spaceAbove >= minUseful) {
+      bottom = `${vh - rect.top + gap}px`;
+    } else {
+      top = `${Math.max(16, (vh - mh) / 2)}px`;
+    }
+
+    modal.style.left = `${left}px`;
+    modal.style.right = "auto";
+    modal.style.top = top;
+    modal.style.bottom = bottom;
+  }
+
+  button.addEventListener("click", () => {
+    isOpen = !isOpen;
+    modal.classList.toggle("open", isOpen);
+    modal.setAttribute("aria-hidden", isOpen ? "false" : "true");
+
+    if (isOpen) {
+      positionModal();
+      if (document.body) {
+        document.body.style.overflow = "hidden";
+      }
+      if (!isLoaded) {
+        loadData();
+      }
+    } else if (document.body) {
+      document.body.style.overflow = "";
+    }
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!isOpen) return;
+    if (modal.contains(event.target) || event.target === button) return;
+
+    isOpen = false;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+    if (document.body) {
+      document.body.style.overflow = "";
+    }
+  });
+
+  if (config.mode === "slot") {
+    window.addEventListener("resize", () => {
+      if (isOpen) {
+        positionModal();
+      }
+    });
+  }
+
+  applyStyles();
+})();

@@ -293,6 +293,84 @@ body {
   background-color: hsl(var(--border));
 }
 
+
+
+.prose pre code.hljs,
+.bearlog-widget-body pre code.hljs {
+  display: block;
+  background: transparent;
+  color: #334155;
+}
+
+.prose .hljs-comment,
+.prose .hljs-quote,
+.bearlog-widget-body .hljs-comment,
+.bearlog-widget-body .hljs-quote {
+  color: #64748b;
+}
+
+.prose .hljs-keyword,
+.prose .hljs-selector-tag,
+.prose .hljs-type,
+.prose .hljs-literal,
+.prose .hljs-name,
+.prose .hljs-section,
+.prose .hljs-link,
+.bearlog-widget-body .hljs-keyword,
+.bearlog-widget-body .hljs-selector-tag,
+.bearlog-widget-body .hljs-type,
+.bearlog-widget-body .hljs-literal,
+.bearlog-widget-body .hljs-name,
+.bearlog-widget-body .hljs-section,
+.bearlog-widget-body .hljs-link {
+  color: #7c3aed;
+}
+
+.prose .hljs-string,
+.prose .hljs-title,
+.prose .hljs-built_in,
+.prose .hljs-bullet,
+.prose .hljs-symbol,
+.prose .hljs-addition,
+.bearlog-widget-body .hljs-string,
+.bearlog-widget-body .hljs-title,
+.bearlog-widget-body .hljs-built_in,
+.bearlog-widget-body .hljs-bullet,
+.bearlog-widget-body .hljs-symbol,
+.bearlog-widget-body .hljs-addition {
+  color: #047857;
+}
+
+.prose .hljs-number,
+.prose .hljs-variable,
+.prose .hljs-template-variable,
+.prose .hljs-attr,
+.prose .hljs-attribute,
+.prose .hljs-meta,
+.prose .hljs-regexp,
+.prose .hljs-deletion,
+.bearlog-widget-body .hljs-number,
+.bearlog-widget-body .hljs-variable,
+.bearlog-widget-body .hljs-template-variable,
+.bearlog-widget-body .hljs-attr,
+.bearlog-widget-body .hljs-attribute,
+.bearlog-widget-body .hljs-meta,
+.bearlog-widget-body .hljs-regexp,
+.bearlog-widget-body .hljs-deletion {
+  color: #b45309;
+}
+
+.prose .hljs-function,
+.prose .hljs-title.function_,
+.prose .hljs-title.class_,
+.prose .hljs-class .hljs-title,
+.bearlog-widget-body .hljs-function,
+.bearlog-widget-body .hljs-title.function_,
+.bearlog-widget-body .hljs-title.class_,
+.bearlog-widget-body .hljs-class .hljs-title {
+  color: #1d4ed8;
+}
+
 .landing-shell {
   background:
     radial-gradient(

@@ -2,6 +2,7 @@ import { format } from "date-fns";
 import { redirect } from "next/navigation";
 import { PostEditorForm } from "@/components/dashboard/post-editor-form";
 import { requireUser } from "@/lib/auth/require-user";
+import { isProUser } from "@/lib/billing/entitlements";
 
 type EditPostPageProps = {
   params: Promise<unknown>;
@@ -11,6 +12,7 @@ export default async function EditPostPage({ params }: EditPostPageProps) {
   const { slug, id } = (await params) as { slug: string; id: string };
 
   const { supabase, user } = await requireUser();
+  const userIsPro = isProUser(user);
 
   const { data: project, error: projectError } = await supabase
     .from("projects")
@@ -51,7 +53,7 @@ export default async function EditPostPage({ params }: EditPostPageProps) {
       projectSlug={slug}
       mode="edit"
       postId={post.id}
-      isPro={Boolean(user.is_pro)}
+      isPro={userIsPro}
       initialValues={{
         title: post.title,
         body: post.body ?? "",

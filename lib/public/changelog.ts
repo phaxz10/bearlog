@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { isProUser } from "@/lib/billing/entitlements";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/supabase/types";
 
@@ -85,7 +86,7 @@ export const getPublicProjectBySlug = cache(async (projectSlug: string) => {
 
   return {
     ...project,
-    owner_is_pro: owner?.is_pro === true,
+    owner_is_pro: isProUser(owner),
   } as PublicProject;
 });
 
