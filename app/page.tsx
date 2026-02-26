@@ -320,7 +320,21 @@ export default function Home() {
                 </tr>
                 <tr className="border-b border-border">
                   <td className="px-4 py-3 text-foreground">
-                    Email notifications
+                    Widget CSS customization
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">—</td>
+                  <td className="px-4 py-3 text-muted-foreground">✓</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-3 text-foreground">
+                    Public page CSS customization
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">—</td>
+                  <td className="px-4 py-3 text-muted-foreground">✓</td>
+                </tr>
+                <tr className="border-b border-border">
+                  <td className="px-4 py-3 text-foreground">
+                    Email notifications (BYOK)
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">—</td>
                   <td className="px-4 py-3 text-muted-foreground">
@@ -329,18 +343,8 @@ export default function Home() {
                 </tr>
                 <tr className="border-b border-border">
                   <td className="px-4 py-3 text-foreground">
-                    Custom CSS on widget
+                    Remove BearLog branding
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">—</td>
-                  <td className="px-4 py-3 text-muted-foreground">✓</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-3 text-foreground">Post reactions</td>
-                  <td className="px-4 py-3 text-muted-foreground">—</td>
-                  <td className="px-4 py-3 text-muted-foreground">✓</td>
-                </tr>
-                <tr className="border-b border-border">
-                  <td className="px-4 py-3 text-foreground">Analytics</td>
                   <td className="px-4 py-3 text-muted-foreground">—</td>
                   <td className="px-4 py-3 text-muted-foreground">✓</td>
                 </tr>
@@ -349,9 +353,7 @@ export default function Home() {
                     Credit card required
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">No</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    No (free trial at launch)
-                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">No</td>
                 </tr>
                 <tr>
                   <td className="px-4 py-3"> </td>
