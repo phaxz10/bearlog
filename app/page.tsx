@@ -82,7 +82,7 @@ const features = [
   {
     name: "Email notifications",
     description:
-      "Connect your own Resend or Mailgun account. Your subscribers, your emails, your bill. (Pro)",
+      "Connect your own Resend account. Your subscribers, your emails, your bill. (Pro)",
   },
   {
     name: "Markdown editor",
@@ -105,7 +105,7 @@ const faqs = [
   {
     question: "What does 'bring your own email' mean?",
     answer:
-      "BearLog doesn't send emails on your behalf. Instead, you connect your own Resend or Mailgun account using an API key. Your emails come from your account, your sending domain, and count toward your own free tier limits. We never see your subscribers' email addresses in transit. You own the relationship entirely.",
+      "BearLog doesn't send emails on your behalf. Instead, you connect your own Resend account using an API key. Your emails come from your account, your sending domain, and count toward your own free tier limits. We never see your subscribers' email addresses in transit. You own the relationship entirely.",
   },
   {
     question: "What happens if BearLog shuts down?",
@@ -344,7 +344,7 @@ export default function Home() {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">—</td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    ✓ (bring your own Resend/Mailgun)
+                    ✓ (bring your own Resend)
                   </td>
                 </tr>
                 <tr className="border-b border-border">
