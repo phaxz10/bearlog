@@ -18,6 +18,7 @@ import {
   getProjectChangelogMetadata,
   groupPostsByYear,
 } from "@/lib/public/changelog-view";
+import { sanitizeCustomCss } from "@/lib/security/sanitize-custom-css";
 
 type PublicProjectPageProps = {
   params: Promise<unknown>;
@@ -78,8 +79,9 @@ export default async function PublicProjectPage({
   const { groupedByYear, orderedYears } = groupPostsByYear(filteredPosts);
   const showBranding = !project.owner_is_pro;
   const publicPageCustomCss = project.owner_is_pro
-    ? (project.public_page_custom_css ?? "").trim()
+    ? (project.public_page_custom_css ?? "")
     : "";
+  const sanitizedPublicPageCustomCss = sanitizeCustomCss(publicPageCustomCss);
   const showSubscribe = Boolean(
     project.email_api_key && project.email_from_address,
   );
@@ -237,8 +239,10 @@ export default async function PublicProjectPage({
         </div>
       </main>
 
-      {publicPageCustomCss ? (
-        <style dangerouslySetInnerHTML={{ __html: publicPageCustomCss }} />
+      {sanitizedPublicPageCustomCss ? (
+        <style
+          dangerouslySetInnerHTML={{ __html: sanitizedPublicPageCustomCss }}
+        />
       ) : null}
     </>
   );

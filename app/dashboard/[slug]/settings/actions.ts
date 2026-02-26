@@ -4,7 +4,6 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/require-user";
 import { isProUser } from "@/lib/billing/entitlements";
-import { sanitizeCustomCss } from "@/lib/security/sanitize-custom-css";
 
 const updateProjectGeneralSchema = z.object({
   projectSlug: z.string().trim().min(1, "Project slug is required."),
@@ -98,7 +97,6 @@ export async function updateProjectPublicPageCssAction(input: unknown) {
   }
 
   try {
-    const sanitizedCss = sanitizeCustomCss(parsed.data.publicPageCustomCss);
     const { supabase, user } = await requireUser();
     const { data: project, error: projectError } = await supabase
       .from("projects")
@@ -118,7 +116,9 @@ export async function updateProjectPublicPageCssAction(input: unknown) {
     const { error: updateError } = await supabase
       .from("projects")
       .update({
-        public_page_custom_css: isProUser(user) ? sanitizedCss : null,
+        public_page_custom_css: isProUser(user)
+          ? parsed.data.publicPageCustomCss
+          : null,
       })
       .eq("id", project.id);
 

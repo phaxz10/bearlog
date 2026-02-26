@@ -12,8 +12,16 @@ import {
   updateProjectGeneralAction,
   updateProjectPublicPageCssAction,
 } from "@/app/dashboard/[slug]/settings/actions";
+import { publicPageCssTemplates } from "@/components/dashboard/constants";
+import { CssTemplateDialog } from "@/components/dashboard/css-template-dialog";
 import { EmailSettingsCard } from "@/components/dashboard/email-settings-card";
 import { Button } from "@/components/ui/button";
+import dynamic from "next/dynamic";
+
+const CssCodeEditor = dynamic(
+  () => import("@/components/dashboard/css-code-editor").then((mod) => mod.CssCodeEditor),
+  { ssr: false },
+);
 
 const PUBLIC_PAGE_CSS_TARGETS = [
   { selector: ".bl-page", description: "Entire public page" },
@@ -318,17 +326,12 @@ export function ProjectSettingsForm({
     savePublicCssMutation.mutate();
   };
 
-  const handlePublicCssKeyDown = (
-    event: React.KeyboardEvent<HTMLTextAreaElement>,
-  ) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      if (!isProNow || isCssPending) {
-        return;
-      }
-
-      savePublicCssMutation.mutate();
+  const handlePublicCssSaveShortcut = () => {
+    if (!isProNow || isCssPending) {
+      return;
     }
+
+    savePublicCssMutation.mutate();
   };
 
   const handleManageSubscription = () => {
@@ -427,9 +430,18 @@ export function ProjectSettingsForm({
           <p className="text-xs font-semibold tracking-[0.12em] text-subtle uppercase">
             Public page CSS
           </p>
-          <span className="rounded-full border border-border bg-background px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-            Pro
-          </span>
+          <div className="flex items-center gap-2">
+            <CssTemplateDialog
+              title="Public page CSS templates"
+              description="Choose a theme and inject the full stylesheet into your editor."
+              templates={publicPageCssTemplates}
+              onSelect={(template) => setPublicPageCustomCss(template.css)}
+              disabled={!isProNow}
+            />
+            <span className="rounded-full border border-border bg-background px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Pro
+            </span>
+          </div>
         </div>
 
         {!isProNow ? (
@@ -468,16 +480,15 @@ export function ProjectSettingsForm({
               </div>
             </details>
 
-            <textarea
+            <CssCodeEditor
               value={publicPageCustomCss}
-              onChange={(event) => setPublicPageCustomCss(event.target.value)}
-              onKeyDown={handlePublicCssKeyDown}
-              spellCheck={false}
-              rows={9}
+              onChange={setPublicPageCustomCss}
+              onSaveShortcut={handlePublicCssSaveShortcut}
+              minHeight={220}
               placeholder={
                 "/* Your public page CSS */\n\n.bl-project-title {\n  letter-spacing: -0.02em;\n}"
               }
-              className="min-h-[160px] w-full rounded-xl border border-white/10 bg-[#161826] px-4 py-3 font-mono text-[12px] leading-relaxed text-[#a6e3a1]"
+              className="min-h-[160px] w-full"
             />
 
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">

@@ -13,6 +13,8 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { widgetCssTemplates } from "@/components/dashboard/constants";
+import { CssTemplateDialog } from "@/components/dashboard/css-template-dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -23,6 +25,12 @@ import {
   type WidgetMode,
   type WidgetPosition,
 } from "@/lib/widget";
+import dynamic from "next/dynamic";
+
+const CssCodeEditor = dynamic(
+  () => import("@/components/dashboard/css-code-editor").then((mod) => mod.CssCodeEditor),
+  { ssr: false },
+);
 
 type WidgetSettingsFormProps = {
   projectSlug: string;
@@ -342,16 +350,15 @@ export function WidgetSettingsForm({
     }
   };
 
-  const handleCustomCssKeyDown = (
-    event: React.KeyboardEvent<HTMLTextAreaElement>,
-  ) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      if (!hasChanges || saveWidgetMutation.isPending) {
-        return;
-      }
-      void save();
+  const handleCustomCssSaveShortcut = () => {
+    console.log('CALLED')
+    if (!hasChanges || saveWidgetMutation.isPending) {
+      console.log('SKIP')
+      console.log({ hasChanges, isPending: saveWidgetMutation.isPending })
+      return;
     }
+
+    void save();
   };
 
   return (
@@ -582,9 +589,18 @@ export function WidgetSettingsForm({
       <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold text-foreground">Custom CSS</p>
-          <span className="rounded-full border border-border bg-background px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-            Pro
-          </span>
+          <div className="flex items-center gap-2">
+            <CssTemplateDialog
+              title="Widget CSS templates"
+              description="Pick a starter theme and insert it into the editor."
+              templates={widgetCssTemplates}
+              onSelect={(template) => setField("customCss", template.css)}
+              disabled={!isPro}
+            />
+            <span className="rounded-full border border-border bg-background px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Pro
+            </span>
+          </div>
         </div>
 
         {!isPro ? (
@@ -623,16 +639,15 @@ export function WidgetSettingsForm({
               </div>
             </details>
 
-            <textarea
+            <CssCodeEditor
               value={config.customCss}
-              onChange={(event) => setField("customCss", event.target.value)}
-              onKeyDown={handleCustomCssKeyDown}
-              spellCheck={false}
-              rows={9}
+              onChange={(value) => setField("customCss", value)}
+              onSaveShortcut={handleCustomCssSaveShortcut}
+              minHeight={220}
               placeholder={
                 "/* Your custom CSS */\n\n#bearlog-widget-button {\n  border-radius: 8px;\n}"
               }
-              className="min-h-[160px] w-full rounded-xl border border-white/10 bg-[#161826] px-4 py-3 font-mono text-[12px] leading-relaxed text-[#a6e3a1]"
+              className="min-h-[160px] w-full"
             />
 
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">

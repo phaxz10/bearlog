@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isProUser } from "@/lib/billing/entitlements";
-import { sanitizeCustomCss } from "@/lib/security/sanitize-custom-css";
 import { getSupabaseServer } from "@/lib/supabase/server";
 
 const updateWidgetSchema = z.object({
@@ -34,7 +33,6 @@ export async function PATCH(
   }
 
   const { slug } = await params;
-  const sanitizedCss = sanitizeCustomCss(parsed.data.customCss ?? "");
   const supabase = await getSupabaseServer();
   const {
     data: { user },
@@ -61,7 +59,9 @@ export async function PATCH(
       widget_position: parsed.data.position,
       widget_color: parsed.data.color,
       widget_text: parsed.data.text,
-      widget_custom_css: isProUser(appUser) ? sanitizedCss : null,
+      widget_custom_css: isProUser(appUser)
+        ? (parsed.data.customCss ?? "")
+        : null,
     })
     .eq("slug", slug)
     .eq("user_id", user.id);

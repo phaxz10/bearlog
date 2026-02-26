@@ -6,6 +6,7 @@ import { remark } from "remark";
 import remarkGfm from "remark-gfm";
 import remarkRehype from "remark-rehype";
 import { isProUser } from "@/lib/billing/entitlements";
+import { sanitizeCustomCss } from "@/lib/security/sanitize-custom-css";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
 const corsHeaders = {
@@ -145,6 +146,10 @@ export async function GET(
     })),
   );
 
+  const sanitizedWidgetCss = isProUser(owner)
+    ? sanitizeCustomCss(project.widget_custom_css ?? "")
+    : "";
+
   return NextResponse.json(
     {
       project: {
@@ -153,9 +158,7 @@ export async function GET(
         widgetPosition: toValidPosition(project.widget_position),
         widgetColor: toValidColor(project.widget_color),
         widgetText: project.widget_text?.trim() || "What's New",
-        widgetCustomCss: isProUser(owner)
-          ? (project.widget_custom_css ?? "")
-          : "",
+        widgetCustomCss: sanitizedWidgetCss,
       },
       posts: postsWithHtml,
       branding: !isProUser(owner),

@@ -15,6 +15,7 @@ import {
   getPostChangelogMetadata,
   getPostDate,
 } from "@/lib/public/changelog-view";
+import { sanitizeCustomCss } from "@/lib/security/sanitize-custom-css";
 
 type PublicChangelogPostPageProps = {
   params: Promise<unknown>;
@@ -66,8 +67,9 @@ export default async function PublicChangelogPostPage({
   const publishedAt = getPostDate(post);
   const showBranding = !project.owner_is_pro;
   const publicPageCustomCss = project.owner_is_pro
-    ? (project.public_page_custom_css ?? "").trim()
+    ? (project.public_page_custom_css ?? "")
     : "";
+  const sanitizedPublicPageCustomCss = sanitizeCustomCss(publicPageCustomCss);
 
   return (
     <>
@@ -109,8 +111,10 @@ export default async function PublicChangelogPostPage({
         </div>
       </main>
 
-      {publicPageCustomCss ? (
-        <style dangerouslySetInnerHTML={{ __html: publicPageCustomCss }} />
+      {sanitizedPublicPageCustomCss ? (
+        <style
+          dangerouslySetInnerHTML={{ __html: sanitizedPublicPageCustomCss }}
+        />
       ) : null}
     </>
   );
