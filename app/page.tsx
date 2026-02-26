@@ -75,7 +75,7 @@ const features = [
       "A permanent home for all your updates at bearlog.app/u/your-app — shareable, indexable, always on.",
   },
   {
-    name: "Custom domain",
+    name: "Custom domain (coming soon)",
     description:
       "Serve your changelog from changelog.yourapp.com. Your brand, your domain, no trace of us. (Pro)",
   },
@@ -314,9 +314,15 @@ export default function Home() {
                   <td className="px-4 py-3 text-muted-foreground">✓</td>
                 </tr>
                 <tr className="border-b border-border">
-                  <td className="px-4 py-3 text-foreground">Custom domain</td>
-                  <td className="px-4 py-3 text-muted-foreground">—</td>
-                  <td className="px-4 py-3 text-muted-foreground">✓</td>
+                  <td className="px-4 py-3 text-foreground">
+                    Custom domain (coming soon)
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    Coming soon
+                  </td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    Coming soon
+                  </td>
                 </tr>
                 <tr className="border-b border-border">
                   <td className="px-4 py-3 text-foreground">

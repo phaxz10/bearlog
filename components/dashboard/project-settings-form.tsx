@@ -367,9 +367,6 @@ export function ProjectSettingsForm({
         <h1 className="font-serif text-3xl text-foreground">
           Project settings
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Manage basic project details.
-        </p>
       </header>
 
       <form
@@ -555,7 +552,7 @@ export function ProjectSettingsForm({
               {[
                 "Custom CSS for widget and public pages",
                 "Email notifications with your provider",
-                "Custom domain support",
+                "Custom domains (coming soon)",
                 "Remove BearLog branding",
               ].map((feature) => (
                 <div
@@ -577,7 +574,7 @@ export function ProjectSettingsForm({
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Upgrade to Pro for $9/mo to unlock custom CSS, email
-                  notifications, custom domain, and branding removal.
+                  notifications, branding removal and custom domain (coming soon).
                 </p>
               </div>
 
@@ -603,17 +600,18 @@ export function ProjectSettingsForm({
         <div className="grid gap-4 md:grid-cols-2">
           <div className="rounded-xl border border-border bg-background p-4">
             <h2 className="text-sm font-semibold text-foreground">
-              Custom domain
+              Custom domain (coming soon)
             </h2>
             <input
-              value={defaultValues.customDomain}
+              value=""
               readOnly
+              disabled
               placeholder="changelog.yourapp.com"
               className="mt-3 w-full rounded-lg border border-border bg-surface-alt px-3 py-2 text-sm text-foreground"
             />
             <p className="mt-2 text-xs text-muted-foreground">
               {isProNow
-                ? "Domain verification flow is next to be wired."
+                ? "Coming soon."
                 : "Upgrade to Pro to use a custom changelog domain."}
             </p>
           </div>
@@ -701,7 +699,8 @@ export function ProjectSettingsForm({
 
             <label className="mt-3 block space-y-1.5">
               <span className="text-xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-                Type project slug <span className='lowercase'>({projectSlug})</span> to confirm
+                Type project slug{" "}
+                <span className="lowercase">({projectSlug})</span> to confirm
               </span>
               <input
                 value={deleteProjectConfirmation}
