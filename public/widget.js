@@ -35,6 +35,7 @@
     slotId: script.getAttribute("data-slot") || "bearlog-widget-slot",
     customCss: "",
     showBranding: true,
+    showSubscribe: false,
     publicUrl: "",
   };
 
@@ -200,6 +201,11 @@
       ".bearlog-widget-see-all{padding:10px 14px;border-top:1px solid #f1f5f9;}" +
       ".bearlog-widget-see-all a{font-size:12px;color:#6b7280;text-decoration:none;font-weight:500;}" +
       ".bearlog-widget-see-all a:hover{color:#374151;}" +
+      ".bearlog-widget-subscribe{padding:10px 14px;border-top:1px solid #f1f5f9;display:flex;flex-wrap:wrap;gap:6px;}" +
+      ".bearlog-widget-sub-input{flex:1;min-width:0;padding:6px 10px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px;outline:none;}" +
+      ".bearlog-widget-sub-btn{padding:6px 12px;background:#8B5E3C;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}" +
+      ".bearlog-widget-sub-btn:disabled{opacity:0.7;cursor:not-allowed;}" +
+      ".bearlog-widget-sub-msg{width:100%;margin:0;font-size:11px;}" +
       ".bearlog-widget-footer{padding:10px 12px;text-align:center;font-size:10px;color:#94a3b8;border-top:1px solid #f1f5f9;}" +
       ".bearlog-widget-footer a{color:inherit;text-decoration:none;}";
 
@@ -336,6 +342,68 @@
     seeAll.appendChild(seeAllLink);
     modal.appendChild(seeAll);
 
+    if (config.showSubscribe) {
+      const subForm = document.createElement("div");
+      subForm.className = "bearlog-widget-subscribe";
+
+      const subInput = document.createElement("input");
+      subInput.type = "email";
+      subInput.placeholder = "your@email.com";
+      subInput.className = "bearlog-widget-sub-input";
+
+      const subBtn = document.createElement("button");
+      subBtn.type = "button";
+      subBtn.textContent = "Notify me";
+      subBtn.className = "bearlog-widget-sub-btn";
+
+      const subMsg = document.createElement("p");
+      subMsg.className = "bearlog-widget-sub-msg";
+      subMsg.style.display = "none";
+
+      subBtn.addEventListener("click", async () => {
+        const email = subInput.value.trim();
+        if (!email || email.indexOf("@") < 1) return;
+
+        subBtn.textContent = "...";
+        subBtn.disabled = true;
+
+        try {
+          const response = await fetch(
+            `${apiBase}/api/subscribe/${encodeURIComponent(projectSlug)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ email }),
+            },
+          );
+
+          subMsg.style.display = "block";
+          if (response.ok) {
+            subMsg.textContent = "Check your email to confirm.";
+            subMsg.style.color = "#16a34a";
+            subInput.style.display = "none";
+            subBtn.style.display = "none";
+          } else {
+            subMsg.textContent = "Could not subscribe. Try again.";
+            subMsg.style.color = "#dc2626";
+            subBtn.textContent = "Notify me";
+            subBtn.disabled = false;
+          }
+        } catch (_error) {
+          subMsg.style.display = "block";
+          subMsg.textContent = "Network error. Try again.";
+          subMsg.style.color = "#dc2626";
+          subBtn.textContent = "Notify me";
+          subBtn.disabled = false;
+        }
+      });
+
+      subForm.appendChild(subInput);
+      subForm.appendChild(subBtn);
+      subForm.appendChild(subMsg);
+      modal.appendChild(subForm);
+    }
+
     renderFooter();
   }
 
@@ -388,6 +456,7 @@
         "What's New";
       config.customCss = project.widgetCustomCss || "";
       config.showBranding = payload.branding !== false;
+      config.showSubscribe = payload.showSubscribe === true;
       config.publicUrl = payload.publicUrl || `${apiBase}/u/${projectSlug}`;
 
       applyStyles();

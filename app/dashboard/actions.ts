@@ -138,7 +138,14 @@ export async function createPostAction(input: unknown) {
     revalidatePath(`/dashboard/${parsed.data.projectSlug}`);
     revalidatePath(`/dashboard/${parsed.data.projectSlug}/posts/${post.id}`);
 
-    return { success: true, postId: post.id };
+    return {
+      success: true,
+      postId: post.id,
+      notifyPostIds:
+        parsed.data.status === "published" && parsed.data.sendEmail
+          ? [post.id]
+          : undefined,
+    };
   } catch {
     return { error: "Could not create this post right now." };
   }
@@ -186,7 +193,13 @@ export async function updatePostAction(input: unknown) {
       `/dashboard/${parsed.data.projectSlug}/posts/${parsed.data.postId}`,
     );
 
-    return { success: true };
+    return {
+      success: true,
+      notifyPostIds:
+        parsed.data.status === "published" && parsed.data.sendEmail
+          ? [parsed.data.postId]
+          : undefined,
+    };
   } catch {
     return { error: "Could not save this post right now." };
   }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChangelogBranding } from "@/components/public/changelog-branding";
+import { SubscribeForm } from "@/components/public/subscribe-form";
 import { Badge } from "@/components/ui/badge";
 import {
   changelogCategoryFilters,
@@ -59,6 +60,9 @@ export default async function PublicProjectPage({
   const publicPageCustomCss = project.owner_is_pro
     ? (project.public_page_custom_css ?? "").trim()
     : "";
+  const showSubscribe = Boolean(
+    project.email_api_key && project.email_from_address,
+  );
 
   return (
     <>
@@ -154,6 +158,20 @@ export default async function PublicProjectPage({
               </details>
             ))}
           </section>
+
+          {showSubscribe ? (
+            <section className="mt-6 rounded-2xl border border-border bg-surface p-4 sm:p-5">
+              <p className="text-sm font-semibold text-foreground">
+                Get new updates by email
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Enter your email and confirm your subscription.
+              </p>
+              <div className="mt-3">
+                <SubscribeForm projectSlug={project.slug} />
+              </div>
+            </section>
+          ) : null}
 
           {showBranding ? <ChangelogBranding className="bl-branding" /> : null}
         </div>

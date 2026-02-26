@@ -69,6 +69,8 @@ export type Database = {
           description: string | null
           email_api_key: string | null
           email_api_provider: string | null
+          email_from_address: string | null
+          email_from_name: string | null
           id: string
           is_private: boolean | null
           is_pro_branding_removed: boolean | null
@@ -90,6 +92,8 @@ export type Database = {
           description?: string | null
           email_api_key?: string | null
           email_api_provider?: string | null
+          email_from_address?: string | null
+          email_from_name?: string | null
           id?: string
           is_private?: boolean | null
           is_pro_branding_removed?: boolean | null
@@ -111,6 +115,8 @@ export type Database = {
           description?: string | null
           email_api_key?: string | null
           email_api_provider?: string | null
+          email_from_address?: string | null
+          email_from_name?: string | null
           id?: string
           is_private?: boolean | null
           is_pro_branding_removed?: boolean | null
@@ -169,24 +175,33 @@ export type Database = {
       }
       subscribers: {
         Row: {
+          confirmation_token: string | null
+          confirmed_at: string | null
           created_at: string | null
           email: string
           id: string
           project_id: string
+          status: string
           unsub_token: string
         }
         Insert: {
+          confirmation_token?: string | null
+          confirmed_at?: string | null
           created_at?: string | null
           email: string
           id?: string
           project_id: string
+          status?: string
           unsub_token: string
         }
         Update: {
+          confirmation_token?: string | null
+          confirmed_at?: string | null
           created_at?: string | null
           email?: string
           id?: string
           project_id?: string
+          status?: string
           unsub_token?: string
         }
         Relationships: [

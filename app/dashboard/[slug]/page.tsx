@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { PostsList } from "@/components/dashboard/posts-list";
 import { requireUser } from "@/lib/auth/require-user";
+import { isProUser } from "@/lib/billing/entitlements";
 import {
   getUserProjects,
   redirectToProjectOrOnboarding,
@@ -40,5 +41,39 @@ export default async function DashboardProjectPage({
     throw new Error(error.message);
   }
 
-  return <PostsList projectSlug={slug} posts={posts ?? []} />;
+  const { data: projectEmailConfig, error: projectEmailError } = await supabase
+    .from("projects")
+    .select("email_api_key, email_from_address")
+    .eq("id", currentProject.id)
+    .maybeSingle();
+
+  if (projectEmailError) {
+    throw new Error(projectEmailError.message);
+  }
+
+  const { count: confirmedSubscriberCount, error: subscribersError } =
+    await supabase
+      .from("subscribers")
+      .select("id", { count: "exact", head: true })
+      .eq("project_id", currentProject.id)
+      .eq("status", "confirmed");
+
+  if (subscribersError) {
+    throw new Error(subscribersError.message);
+  }
+
+  return (
+    <PostsList
+      projectSlug={slug}
+      posts={posts ?? []}
+      canNotifyOnPublish={
+        isProUser(user) &&
+        Boolean(
+          projectEmailConfig?.email_api_key &&
+            projectEmailConfig?.email_from_address,
+        )
+      }
+      confirmedSubscriberCount={confirmedSubscriberCount ?? 0}
+    />
+  );
 }

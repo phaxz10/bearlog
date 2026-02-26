@@ -12,6 +12,7 @@ import {
   updateProjectGeneralAction,
   updateProjectPublicPageCssAction,
 } from "@/app/dashboard/[slug]/settings/actions";
+import { EmailSettingsCard } from "@/components/dashboard/email-settings-card";
 import { Button } from "@/components/ui/button";
 
 const PUBLIC_PAGE_CSS_TARGETS = [
@@ -47,6 +48,8 @@ type ProjectSettingsFormProps = {
     customDomain: string;
     emailApiProvider: string;
     hasEmailApiKey: boolean;
+    emailFromName: string;
+    emailFromAddress: string;
     publicPageCustomCss: string;
   };
 };
@@ -574,7 +577,8 @@ export function ProjectSettingsForm({
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Upgrade to Pro for $9/mo to unlock custom CSS, email
-                  notifications, branding removal and custom domain (coming soon).
+                  notifications, branding removal and custom domain (coming
+                  soon).
                 </p>
               </div>
 
@@ -592,7 +596,7 @@ export function ProjectSettingsForm({
         )}
       </section>
 
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      {/* <section className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
         <p className="text-xs font-semibold tracking-[0.12em] text-subtle uppercase">
           Pro features
         </p>
@@ -629,12 +633,21 @@ export function ProjectSettingsForm({
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
               {isProNow
-                ? "BYOK email provider setup is next to be wired."
+                ? "Configure sender name, sender address, and API key in the Email notifications section."
                 : "Upgrade to Pro to send changelog emails."}
             </p>
           </div>
         </div>
-      </section>
+      </section> */}
+
+      <EmailSettingsCard
+        projectSlug={projectSlug}
+        projectName={defaultValues.name}
+        isPro={isProNow}
+        hasEmailApiKey={defaultValues.hasEmailApiKey}
+        emailFromName={defaultValues.emailFromName}
+        emailFromAddress={defaultValues.emailFromAddress}
+      />
 
       <section className="space-y-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-4 sm:p-6">
         <div className="flex items-start gap-2.5">

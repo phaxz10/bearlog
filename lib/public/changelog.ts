@@ -12,6 +12,8 @@ export type PublicProject = Pick<
   | "is_private"
   | "is_pro_branding_removed"
   | "public_page_custom_css"
+  | "email_api_key"
+  | "email_from_address"
   | "user_id"
 > & {
   owner_is_pro: boolean;
@@ -62,7 +64,7 @@ export const getPublicProjectBySlug = cache(async (projectSlug: string) => {
   const { data: project, error } = await supabase
     .from("projects")
     .select(
-      "id, name, slug, description, is_private, is_pro_branding_removed, public_page_custom_css, user_id",
+      "id, name, slug, description, is_private, is_pro_branding_removed, public_page_custom_css, email_api_key, email_from_address, user_id",
     )
     .eq("slug", projectSlug)
     .maybeSingle();

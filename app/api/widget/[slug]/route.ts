@@ -80,7 +80,7 @@ export async function GET(
   const { data: project, error: projectError } = await supabaseAdmin
     .from("projects")
     .select(
-      "id, slug, user_id, custom_domain, widget_mode, widget_position, widget_color, widget_text, widget_custom_css",
+      "id, slug, user_id, custom_domain, widget_mode, widget_position, widget_color, widget_text, widget_custom_css, email_api_key, email_from_address",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -158,6 +158,9 @@ export async function GET(
       },
       posts: postsWithHtml,
       branding: !isProUser(owner),
+      showSubscribe: Boolean(
+        project.email_api_key && project.email_from_address,
+      ),
       publicUrl: project.custom_domain
         ? `https://${project.custom_domain}`
         : `https://bearlog.app/u/${project.slug}`,

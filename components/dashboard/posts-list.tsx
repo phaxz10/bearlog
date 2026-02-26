@@ -42,6 +42,8 @@ type DashboardPost = Pick<
 type PostsListProps = {
   projectSlug: string;
   posts: DashboardPost[];
+  canNotifyOnPublish: boolean;
+  confirmedSubscriberCount: number;
 };
 
 const categoryFilters: Array<{ value: CategoryFilter; label: string }> = [
@@ -83,7 +85,12 @@ function formatPostDate(dateValue: string | null) {
   return format(date, "MMM d, yyyy");
 }
 
-export function PostsList({ projectSlug, posts }: PostsListProps) {
+export function PostsList({
+  projectSlug,
+  posts,
+  canNotifyOnPublish,
+  confirmedSubscriberCount,
+}: PostsListProps) {
   const [activeFilter, setActiveFilter] = useUrlFilter<CategoryFilter>({
     key: "category",
     defaultValue: "all",
@@ -92,8 +99,16 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
   const [activePostId, setActivePostId] = useState<string | null>(null);
 
   const togglePostStatusMutation = useMutation({
-    mutationFn: togglePostStatusAction,
-    onSuccess: (result, variables) => {
+    mutationFn: async (
+      variables: Parameters<typeof togglePostStatusAction>[0] & {
+        notifySubscribers?: boolean;
+      },
+    ) => {
+      const result = await togglePostStatusAction(variables);
+
+      return { result, variables };
+    },
+    onSuccess: async ({ result, variables }) => {
       if (result.error) {
         toast.error(result.error);
       } else {
@@ -102,6 +117,32 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
             ? "Post published."
             : "Post moved to draft.",
         );
+
+        if (
+          variables.notifySubscribers &&
+          variables.nextStatus === "published"
+        ) {
+          const response = await fetch(`/api/projects/${projectSlug}/notify`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ postIds: [variables.postId] }),
+          });
+
+          const payload = (await response.json().catch(() => null)) as {
+            sent?: number;
+            error?: string;
+          } | null;
+
+          if (response.ok) {
+            toast.success(
+              `Notification sent to ${payload?.sent ?? 0} subscribers.`,
+            );
+          } else {
+            toast.error(payload?.error ?? "Could not send notification email.");
+          }
+        }
       }
     },
     onSettled: () => {
@@ -137,11 +178,23 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
     setActivePostId(post.id);
 
     const nextStatus = post.status === "published" ? "draft" : "published";
+    const shouldPromptForNotify =
+      nextStatus === "published" &&
+      canNotifyOnPublish &&
+      confirmedSubscriberCount > 0;
+    const notifySubscribers = shouldPromptForNotify
+      ? window.confirm(
+          `Notify ${confirmedSubscriberCount} confirmed subscriber${
+            confirmedSubscriberCount === 1 ? "" : "s"
+          } about this update?`,
+        )
+      : false;
 
     togglePostStatusMutation.mutate({
       postId: post.id,
       projectSlug,
       nextStatus,
+      notifySubscribers,
     });
   };
 

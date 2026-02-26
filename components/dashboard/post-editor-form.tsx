@@ -130,10 +130,40 @@ export function PostEditorForm({
       });
       return { result, nextStatus };
     },
-    onSuccess: ({ result, nextStatus }) => {
+    onSuccess: async ({ result, nextStatus }) => {
       if (result.error) {
         toast.error(result.error);
         return;
+      }
+
+      const notifyPostIds =
+        "notifyPostIds" in result ? result.notifyPostIds : undefined;
+
+      if (notifyPostIds && notifyPostIds.length > 0) {
+        const notifyResponse = await fetch(
+          `/api/projects/${projectSlug}/notify`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ postIds: notifyPostIds }),
+          },
+        );
+
+        const notifyPayload = (await notifyResponse
+          .json()
+          .catch(() => null)) as { sent?: number; error?: string } | null;
+
+        if (notifyResponse.ok) {
+          toast.success(
+            `Notification sent to ${notifyPayload?.sent ?? 0} subscribers.`,
+          );
+        } else {
+          toast.error(
+            notifyPayload?.error ?? "Could not send subscriber notifications.",
+          );
+        }
       }
 
       if (mode === "create" && "postId" in result && result.postId) {
