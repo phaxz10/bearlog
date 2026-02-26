@@ -52,6 +52,20 @@ export function ProjectSettingsForm({
   const [isGeneralPending, startGeneralTransition] = useTransition();
   const [isCssPending, startCssTransition] = useTransition();
 
+  const savePublicPageCss = async () => {
+    const result = await updateProjectPublicPageCssAction({
+      projectSlug,
+      publicPageCustomCss,
+    });
+
+    if (result.error) {
+      toast.error(result.error);
+      return;
+    }
+
+    toast.success("Public page CSS saved.");
+  };
+
   const handleSaveGeneral = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -75,18 +89,23 @@ export function ProjectSettingsForm({
     event.preventDefault();
 
     startCssTransition(async () => {
-      const result = await updateProjectPublicPageCssAction({
-        projectSlug,
-        publicPageCustomCss,
-      });
+      await savePublicPageCss();
+    });
+  };
 
-      if (result.error) {
-        toast.error(result.error);
+  const handlePublicCssKeyDown = (
+    event: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      if (!isPro || isCssPending) {
         return;
       }
 
-      toast.success("Public page CSS saved.");
-    });
+      startCssTransition(async () => {
+        await savePublicPageCss();
+      });
+    }
   };
 
   return (
@@ -199,6 +218,7 @@ export function ProjectSettingsForm({
             <textarea
               value={publicPageCustomCss}
               onChange={(event) => setPublicPageCustomCss(event.target.value)}
+              onKeyDown={handlePublicCssKeyDown}
               spellCheck={false}
               rows={9}
               placeholder={

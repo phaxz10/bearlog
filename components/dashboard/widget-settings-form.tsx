@@ -304,6 +304,18 @@ export function WidgetSettingsForm({
     window.setTimeout(() => setSaveState("idle"), 1200);
   };
 
+  const handleCustomCssKeyDown = (
+    event: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      if (!hasChanges || saveState === "saving") {
+        return;
+      }
+      void save();
+    }
+  };
+
   return (
     <section className="space-y-7 pb-20">
       <header className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -552,6 +564,7 @@ export function WidgetSettingsForm({
             <textarea
               value={config.customCss}
               onChange={(event) => setField("customCss", event.target.value)}
+              onKeyDown={handleCustomCssKeyDown}
               spellCheck={false}
               rows={9}
               placeholder={
