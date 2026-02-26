@@ -1,9 +1,10 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createProjectAction } from "@/app/dashboard/actions";
 import { Button } from "@/components/ui/button";
@@ -44,7 +45,23 @@ export function ProjectSwitcher({
   const [projectName, setProjectName] = useState("");
   const [projectSlug, setProjectSlug] = useState("");
   const [isSlugCustom, setIsSlugCustom] = useState(false);
-  const [isPending, startTransition] = useTransition();
+
+  const createProjectMutation = useMutation({
+    mutationFn: createProjectAction,
+    onSuccess: (result) => {
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      if (result.slug) {
+        toast.success("Project created.");
+        resetDialogState();
+        setIsCreateDialogOpen(false);
+        router.push(`/dashboard/${result.slug}`);
+      }
+    },
+  });
 
   useEffect(() => {
     if (!isSlugCustom) {
@@ -61,23 +78,9 @@ export function ProjectSwitcher({
   const handleCreateProject = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    startTransition(async () => {
-      const result = await createProjectAction({
-        name: projectName,
-        slug: projectSlug,
-      });
-
-      if (result.error) {
-        toast.error(result.error);
-        return;
-      }
-
-      if (result.slug) {
-        toast.success("Project created.");
-        resetDialogState();
-        setIsCreateDialogOpen(false);
-        router.push(`/dashboard/${result.slug}`);
-      }
+    createProjectMutation.mutate({
+      name: projectName,
+      slug: projectSlug,
     });
   };
 
@@ -137,8 +140,10 @@ export function ProjectSwitcher({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? "Creating..." : "Create project"}
+              <Button type="submit" disabled={createProjectMutation.isPending}>
+                {createProjectMutation.isPending
+                  ? "Creating..."
+                  : "Create project"}
               </Button>
             </DialogFooter>
           </form>
@@ -149,16 +154,14 @@ export function ProjectSwitcher({
         <span className="hidden shrink-0 sm:inline">Project</span>
         <Select
           value={activeSlug}
-          disabled={isPending}
+          disabled={createProjectMutation.isPending}
           onValueChange={(nextSlug) => {
             if (nextSlug === CREATE_PROJECT_VALUE) {
               setIsCreateDialogOpen(true);
               return;
             }
 
-            startTransition(() => {
-              router.push(`/dashboard/${nextSlug}`);
-            });
+            router.push(`/dashboard/${nextSlug}`);
           }}
         >
           <SelectTrigger

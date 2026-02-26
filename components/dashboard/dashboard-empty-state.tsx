@@ -1,7 +1,8 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { createProjectAction } from "@/app/dashboard/actions";
 import { toProjectSlug } from "@/lib/projects/slug";
@@ -11,7 +12,21 @@ export function DashboardEmptyState() {
   const [projectName, setProjectName] = useState("");
   const [projectSlug, setProjectSlug] = useState("");
   const [isSlugCustom, setIsSlugCustom] = useState(false);
-  const [isPending, startTransition] = useTransition();
+
+  const createProjectMutation = useMutation({
+    mutationFn: createProjectAction,
+    onSuccess: (result) => {
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      if (result.slug) {
+        toast.success("Project created.");
+        router.replace(`/dashboard/${result.slug}`);
+      }
+    },
+  });
 
   useEffect(() => {
     if (!isSlugCustom) {
@@ -22,21 +37,9 @@ export function DashboardEmptyState() {
   const handleCreate = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    startTransition(async () => {
-      const result = await createProjectAction({
-        name: projectName,
-        slug: projectSlug,
-      });
-
-      if (result.error) {
-        toast.error(result.error);
-        return;
-      }
-
-      if (result.slug) {
-        toast.success("Project created.");
-        router.replace(`/dashboard/${result.slug}`);
-      }
+    createProjectMutation.mutate({
+      name: projectName,
+      slug: projectSlug,
     });
   };
 
@@ -87,10 +90,10 @@ export function DashboardEmptyState() {
 
           <button
             type="submit"
-            disabled={isPending}
+            disabled={createProjectMutation.isPending}
             className="w-full rounded-full bg-bear px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-bear-dark disabled:cursor-not-allowed disabled:opacity-70"
           >
-            {isPending ? "Creating..." : "Create project"}
+            {createProjectMutation.isPending ? "Creating..." : "Create project"}
           </button>
         </form>
       </section>

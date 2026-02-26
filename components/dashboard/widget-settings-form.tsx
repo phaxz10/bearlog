@@ -1,5 +1,6 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import {
   Check,
   CheckCheck,
@@ -250,6 +251,36 @@ export function WidgetSettingsForm({
   >("idle");
   const [previewSrcdoc, setPreviewSrcdoc] = useState("");
 
+  const saveWidgetMutation = useMutation({
+    mutationFn: async (nextConfig: WidgetConfig) => {
+      const response = await fetch(`/api/projects/${projectSlug}/widget`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(nextConfig),
+      }).catch(() => null);
+
+      if (!response?.ok) {
+        const payload = await response?.json().catch(() => null);
+        throw new Error(payload?.error ?? "Could not save widget settings.");
+      }
+
+      return nextConfig;
+    },
+    onMutate: () => {
+      setSaveState("saving");
+    },
+    onError: (error) => {
+      setSaveState("error");
+      toast.error(error.message);
+    },
+    onSuccess: (nextConfig) => {
+      setSavedConfig(nextConfig);
+      setSaveState("saved");
+      toast.success("Widget settings saved.");
+      window.setTimeout(() => setSaveState("idle"), 1200);
+    },
+  });
+
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
@@ -283,25 +314,7 @@ export function WidgetSettingsForm({
   };
 
   const save = async () => {
-    setSaveState("saving");
-
-    const response = await fetch(`/api/projects/${projectSlug}/widget`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(config),
-    }).catch(() => null);
-
-    if (!response?.ok) {
-      const payload = await response?.json().catch(() => null);
-      setSaveState("error");
-      toast.error(payload?.error ?? "Could not save widget settings.");
-      return;
-    }
-
-    setSavedConfig(config);
-    setSaveState("saved");
-    toast.success("Widget settings saved.");
-    window.setTimeout(() => setSaveState("idle"), 1200);
+    saveWidgetMutation.mutate(config);
   };
 
   const handleCustomCssKeyDown = (
@@ -309,7 +322,7 @@ export function WidgetSettingsForm({
   ) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
-      if (!hasChanges || saveState === "saving") {
+      if (!hasChanges || saveWidgetMutation.isPending) {
         return;
       }
       void save();
@@ -599,10 +612,10 @@ export function WidgetSettingsForm({
             <Button
               type="button"
               onClick={save}
-              disabled={saveState === "saving"}
+              disabled={saveWidgetMutation.isPending}
               className="rounded-full"
             >
-              {saveState === "saving" ? "Saving..." : "Save changes"}
+              {saveWidgetMutation.isPending ? "Saving..." : "Save changes"}
             </Button>
           </div>
         </div>

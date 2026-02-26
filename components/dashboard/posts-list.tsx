@@ -1,9 +1,10 @@
 "use client";
 
+import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   deletePostAction,
@@ -89,7 +90,38 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
     allowedValues: categoryFilterValues,
   });
   const [activePostId, setActivePostId] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+
+  const togglePostStatusMutation = useMutation({
+    mutationFn: togglePostStatusAction,
+    onSuccess: (result, variables) => {
+      if (result.error) {
+        toast.error(result.error);
+      } else {
+        toast.success(
+          variables.nextStatus === "published"
+            ? "Post published."
+            : "Post moved to draft.",
+        );
+      }
+    },
+    onSettled: () => {
+      setActivePostId(null);
+    },
+  });
+
+  const deletePostMutation = useMutation({
+    mutationFn: deletePostAction,
+    onSuccess: (result) => {
+      if (result.error) {
+        toast.error(result.error);
+      } else {
+        toast.success("Post deleted.");
+      }
+    },
+    onSettled: () => {
+      setActivePostId(null);
+    },
+  });
 
   const filteredPosts = useMemo(() => {
     if (activeFilter === "all") {
@@ -106,42 +138,21 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
 
     const nextStatus = post.status === "published" ? "draft" : "published";
 
-    startTransition(async () => {
-      const result = await togglePostStatusAction({
-        postId: post.id,
-        projectSlug,
-        nextStatus,
-      });
-
-      if (result.error) {
-        toast.error(result.error);
-      } else {
-        toast.success(
-          nextStatus === "published"
-            ? "Post published."
-            : "Post moved to draft.",
-        );
-      }
-
-      setActivePostId(null);
+    togglePostStatusMutation.mutate({
+      postId: post.id,
+      projectSlug,
+      nextStatus,
     });
   };
 
   const handleDelete = (post: DashboardPost) => {
     setActivePostId(post.id);
 
-    startTransition(async () => {
-      const result = await deletePostAction({ postId: post.id, projectSlug });
-
-      if (result.error) {
-        toast.error(result.error);
-      } else {
-        toast.success("Post deleted.");
-      }
-
-      setActivePostId(null);
-    });
+    deletePostMutation.mutate({ postId: post.id, projectSlug });
   };
+
+  const isPending =
+    togglePostStatusMutation.isPending || deletePostMutation.isPending;
 
   return (
     <section className="space-y-5">

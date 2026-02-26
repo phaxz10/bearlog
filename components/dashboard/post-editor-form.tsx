@@ -1,10 +1,11 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { MAX_POST_IMAGE_SIZE } from "@/app/constants";
@@ -43,8 +44,6 @@ export function PostEditorForm({
   initialValues,
 }: PostEditorFormProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const [isAutosaving, setIsAutosaving] = useState(false);
   const [lastAutosaveAt, setLastAutosaveAt] = useState<Date | null>(null);
   const [isImageUploading, setIsImageUploading] = useState(false);
 
@@ -85,6 +84,77 @@ export function PostEditorForm({
   const autosaveValues = useWatch({ control });
   const autosaveKey = JSON.stringify(autosaveValues);
 
+  const autosaveMutation = useMutation({
+    mutationFn: async (values: PostEditorValues) => {
+      const result = await updatePostAction({
+        ...values,
+        projectSlug,
+        postId: postId ?? "",
+      });
+
+      return { result, values };
+    },
+    onSuccess: ({ result, values }) => {
+      if (result.error) {
+        toast.error(result.error, { id: "post-autosave-error" });
+        return;
+      }
+
+      setLastAutosaveAt(new Date());
+      reset(values, { keepTouched: true });
+    },
+  });
+
+  const submitPostMutation = useMutation({
+    mutationFn: async ({
+      values,
+      nextStatus,
+    }: {
+      values: PostEditorValues;
+      nextStatus: PostEditorValues["status"];
+    }) => {
+      const payload = {
+        ...values,
+        status: nextStatus,
+        projectSlug,
+      };
+
+      if (mode === "create") {
+        const result = await createPostAction(payload);
+        return { result, nextStatus };
+      }
+
+      const result = await updatePostAction({
+        ...payload,
+        postId: postId ?? "",
+      });
+      return { result, nextStatus };
+    },
+    onSuccess: ({ result, nextStatus }) => {
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      if (mode === "create" && "postId" in result && result.postId) {
+        toast.success(
+          nextStatus === "published" ? "Post published." : "Draft saved.",
+        );
+        router.replace(`/dashboard/${projectSlug}`);
+        router.refresh();
+        return;
+      }
+
+      router.refresh();
+      toast.success(
+        nextStatus === "published" ? "Post published." : "Draft saved.",
+      );
+    },
+  });
+
+  const isPending = submitPostMutation.isPending;
+  const isAutosaving = autosaveMutation.isPending;
+
   useEffect(() => {
     void autosaveKey;
 
@@ -105,23 +175,8 @@ export function PostEditorForm({
         return;
       }
 
-      setIsAutosaving(true);
-
       const values = getValues();
-      const result = await updatePostAction({
-        ...values,
-        projectSlug,
-        postId,
-      });
-
-      if (result.error) {
-        toast.error(result.error, { id: "post-autosave-error" });
-      } else {
-        setLastAutosaveAt(new Date());
-        reset(values, { keepTouched: true });
-      }
-
-      setIsAutosaving(false);
+      autosaveMutation.mutate(values);
     }, 30000);
 
     return () => {
@@ -130,15 +185,14 @@ export function PostEditorForm({
   }, [
     mode,
     postId,
-    projectSlug,
     trigger,
     getValues,
-    reset,
     isPending,
     isDirty,
     isAutosaving,
     isImageUploading,
     autosaveKey,
+    autosaveMutation.mutate,
   ]);
 
   const handleImageUpload = async (file: File) => {
@@ -184,46 +238,7 @@ export function PostEditorForm({
 
   const submitEditor = (nextStatus: PostEditorValues["status"]) =>
     handleSubmit((values) => {
-      startTransition(async () => {
-        const payload = {
-          ...values,
-          status: nextStatus,
-          projectSlug,
-        };
-
-        if (mode === "create") {
-          const result = await createPostAction(payload);
-
-          if (result.error) {
-            toast.error(result.error);
-            return;
-          }
-
-          if (result.postId) {
-            toast.success(
-              nextStatus === "published" ? "Post published." : "Draft saved.",
-            );
-            router.replace(`/dashboard/${projectSlug}`);
-            router.refresh();
-            return;
-          }
-        } else {
-          const result = await updatePostAction({
-            ...payload,
-            postId: postId ?? "",
-          });
-
-          if (result.error) {
-            toast.error(result.error);
-            return;
-          }
-        }
-
-        router.refresh();
-        toast.success(
-          nextStatus === "published" ? "Post published." : "Draft saved.",
-        );
-      });
+      submitPostMutation.mutate({ values, nextStatus });
     });
 
   useEffect(() => {

@@ -1,9 +1,10 @@
 "use client";
 
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Check, Info, Lock, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   updateProjectGeneralAction,
@@ -48,6 +49,13 @@ type ProjectSettingsFormProps = {
   };
 };
 
+type BillingStatusPayload = {
+  isPro?: boolean;
+  status?: string;
+  renewsAt?: string | null;
+  endsAt?: string | null;
+};
+
 export function ProjectSettingsForm({
   projectSlug,
   isPro,
@@ -64,136 +72,42 @@ export function ProjectSettingsForm({
   const [publicPageCustomCss, setPublicPageCustomCss] = useState(
     defaultValues.publicPageCustomCss,
   );
-  const [isGeneralPending, startGeneralTransition] = useTransition();
-  const [isCssPending, startCssTransition] = useTransition();
 
-  const savePublicPageCss = async () => {
-    const result = await updateProjectPublicPageCssAction({
-      projectSlug,
-      publicPageCustomCss,
-    });
-
-    if (result.error) {
-      toast.error(result.error);
-      return;
-    }
-
-    toast.success("Public page CSS saved.");
-  };
-
-  const handleSaveGeneral = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    startGeneralTransition(async () => {
-      const result = await updateProjectGeneralAction({
+  const saveGeneralMutation = useMutation({
+    mutationFn: () =>
+      updateProjectGeneralAction({
         projectSlug,
         name,
         description,
-      });
-
+      }),
+    onSuccess: (result) => {
       if (result.error) {
         toast.error(result.error);
         return;
       }
 
       toast.success("Project settings saved.");
-    });
-  };
+    },
+  });
 
-  const handleSavePublicPageCss = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    startCssTransition(async () => {
-      await savePublicPageCss();
-    });
-  };
-
-  const handlePublicCssKeyDown = (
-    event: React.KeyboardEvent<HTMLTextAreaElement>,
-  ) => {
-    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
-      event.preventDefault();
-      if (!isProNow || isCssPending) {
+  const savePublicCssMutation = useMutation({
+    mutationFn: () =>
+      updateProjectPublicPageCssAction({
+        projectSlug,
+        publicPageCustomCss,
+      }),
+    onSuccess: (result) => {
+      if (result.error) {
+        toast.error(result.error);
         return;
       }
 
-      startCssTransition(async () => {
-        await savePublicPageCss();
-      });
-    }
-  };
+      toast.success("Public page CSS saved.");
+    },
+  });
 
-  const [isBillingPortalPending, startBillingPortalTransition] =
-    useTransition();
-  const [isUpgradePending, startUpgradeTransition] = useTransition();
-
-  useEffect(() => {
-    if (!billing.shouldPollForUpgrade || isProNow) {
-      return;
-    }
-
-    const intervalMs = 2000;
-    const timeoutMs = 60000;
-    const startedAt = Date.now();
-    let stopped = false;
-
-    const poll = async () => {
-      if (stopped) {
-        return;
-      }
-
-      const response = await fetch("/api/billing/status", {
-        method: "GET",
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        if (Date.now() - startedAt < timeoutMs) {
-          window.setTimeout(poll, intervalMs);
-        }
-        return;
-      }
-
-      const payload = (await response.json().catch(() => null)) as {
-        isPro?: boolean;
-        status?: string;
-        renewsAt?: string | null;
-        endsAt?: string | null;
-      } | null;
-
-      if (!payload) {
-        if (Date.now() - startedAt < timeoutMs) {
-          window.setTimeout(poll, intervalMs);
-        }
-        return;
-      }
-
-      setBillingStatus(payload.status ?? "free");
-      setBillingRenewsAt(payload.renewsAt ?? null);
-      setBillingEndsAt(payload.endsAt ?? null);
-
-      if (payload.isPro) {
-        setIsProNow(true);
-        toast.success("Welcome to Pro. Billing is now active.");
-        router.replace(`/dashboard/${projectSlug}/settings`);
-        router.refresh();
-        return;
-      }
-
-      if (Date.now() - startedAt < timeoutMs) {
-        window.setTimeout(poll, intervalMs);
-      }
-    };
-
-    void poll();
-
-    return () => {
-      stopped = true;
-    };
-  }, [billing.shouldPollForUpgrade, isProNow, projectSlug, router]);
-
-  const handleManageSubscription = () => {
-    startBillingPortalTransition(async () => {
+  const openBillingPortalMutation = useMutation({
+    mutationFn: async () => {
       const response = await fetch("/api/billing/portal", {
         method: "GET",
         cache: "no-store",
@@ -205,18 +119,23 @@ export function ProjectSettingsForm({
       } | null;
 
       if (!response.ok || !payload?.url) {
-        toast.error(
+        throw new Error(
           payload?.error ?? "Could not open billing portal right now.",
         );
-        return;
       }
 
-      window.location.assign(payload.url);
-    });
-  };
+      return payload.url;
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+    onSuccess: (url) => {
+      window.location.assign(url);
+    },
+  });
 
-  const handleUpgradeToPro = () => {
-    startUpgradeTransition(async () => {
+  const openUpgradeMutation = useMutation({
+    mutationFn: async () => {
       const response = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: {
@@ -231,14 +150,19 @@ export function ProjectSettingsForm({
       } | null;
 
       if (!response.ok || !payload?.url) {
-        toast.error(payload?.error ?? "Could not open checkout right now.");
-        return;
+        throw new Error(payload?.error ?? "Could not open checkout right now.");
       }
 
+      return payload.url;
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    },
+    onSuccess: (url) => {
       const maybeWindow = window as Window & {
         LemonSqueezy?: {
           Url?: {
-            Open?: (url: string) => void;
+            Open?: (nextUrl: string) => void;
           };
         };
         createLemonSqueezy?: () => void;
@@ -247,12 +171,126 @@ export function ProjectSettingsForm({
       maybeWindow.createLemonSqueezy?.();
 
       if (maybeWindow.LemonSqueezy?.Url?.Open) {
-        maybeWindow.LemonSqueezy.Url.Open(payload.url);
+        maybeWindow.LemonSqueezy.Url.Open(url);
         return;
       }
 
-      window.location.assign(payload.url);
-    });
+      window.location.assign(url);
+    },
+  });
+
+  const isGeneralPending = saveGeneralMutation.isPending;
+  const isCssPending = savePublicCssMutation.isPending;
+  const isBillingPortalPending = openBillingPortalMutation.isPending;
+  const isUpgradePending = openUpgradeMutation.isPending;
+
+  const pollingStartedAtRef = useRef<number | null>(
+    billing.shouldPollForUpgrade && !isProNow ? Date.now() : null,
+  );
+
+  useEffect(() => {
+    if (
+      billing.shouldPollForUpgrade &&
+      !isProNow &&
+      !pollingStartedAtRef.current
+    ) {
+      pollingStartedAtRef.current = Date.now();
+      return;
+    }
+
+    if (!billing.shouldPollForUpgrade || isProNow) {
+      pollingStartedAtRef.current = null;
+    }
+  }, [billing.shouldPollForUpgrade, isProNow]);
+
+  const billingStatusQuery = useQuery({
+    queryKey: ["billing-status", projectSlug],
+    queryFn: async () => {
+      const response = await fetch("/api/billing/status", {
+        method: "GET",
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error("Could not refresh billing status.");
+      }
+
+      const payload = (await response
+        .json()
+        .catch(() => null)) as BillingStatusPayload | null;
+
+      if (!payload) {
+        throw new Error("Could not parse billing status.");
+      }
+
+      return payload;
+    },
+    enabled: billing.shouldPollForUpgrade && !isProNow,
+    retry: false,
+    refetchInterval: () => {
+      const startedAt = pollingStartedAtRef.current;
+      if (!startedAt) {
+        return false;
+      }
+
+      const timeoutMs = 60000;
+      if (Date.now() - startedAt >= timeoutMs) {
+        return false;
+      }
+
+      return 2000;
+    },
+  });
+
+  useEffect(() => {
+    const payload = billingStatusQuery.data;
+    if (!payload) {
+      return;
+    }
+
+    setBillingStatus(payload.status ?? "free");
+    setBillingRenewsAt(payload.renewsAt ?? null);
+    setBillingEndsAt(payload.endsAt ?? null);
+
+    if (payload.isPro && !isProNow) {
+      setIsProNow(true);
+      toast.success("Welcome to Pro. Billing is now active.");
+      router.replace(`/dashboard/${projectSlug}/settings`);
+      router.refresh();
+    }
+  }, [billingStatusQuery.data, isProNow, projectSlug, router]);
+
+  const handleSaveGeneral = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    saveGeneralMutation.mutate();
+  };
+
+  const handleSavePublicPageCss = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    savePublicCssMutation.mutate();
+  };
+
+  const handlePublicCssKeyDown = (
+    event: React.KeyboardEvent<HTMLTextAreaElement>,
+  ) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      if (!isProNow || isCssPending) {
+        return;
+      }
+
+      savePublicCssMutation.mutate();
+    }
+  };
+
+  const handleManageSubscription = () => {
+    openBillingPortalMutation.mutate();
+  };
+
+  const handleUpgradeToPro = () => {
+    openUpgradeMutation.mutate();
   };
 
   const formattedRenewalDate = billingRenewsAt

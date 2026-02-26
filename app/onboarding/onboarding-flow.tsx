@@ -1,8 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
@@ -59,7 +60,51 @@ export function OnboardingFlow({
     existingProject?.slug ?? null,
   );
   const [snippetOrigin, setSnippetOrigin] = useState("https://bearlog.app");
-  const [isPending, startTransition] = useTransition();
+
+  const createProjectMutation = useMutation({
+    mutationFn: createFirstProjectAction,
+    onSuccess: (result) => {
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      if (result.slug) {
+        setCreatedProjectSlug(result.slug);
+        setValue("projectSlug", result.slug, {
+          shouldValidate: false,
+          shouldDirty: false,
+          shouldTouch: false,
+        });
+      }
+
+      setStepIndex(1);
+    },
+  });
+
+  const skipOnboardingMutation = useMutation({
+    mutationFn: skipOnboardingAction,
+    onSuccess: (result) => {
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      router.replace("/dashboard");
+    },
+  });
+
+  const completeOnboardingMutation = useMutation({
+    mutationFn: completeOnboardingAction,
+    onSuccess: (result) => {
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+
+      router.replace(result.slug ? `/dashboard/${result.slug}` : "/dashboard");
+    },
+  });
 
   const {
     register,
@@ -118,27 +163,9 @@ export function OnboardingFlow({
       }
 
       if (!createdProjectSlug) {
-        startTransition(async () => {
-          const result = await createFirstProjectAction({
-            projectName: projectName || "",
-            projectSlug: projectSlug || "",
-          });
-
-          if (result.error) {
-            toast.error(result.error);
-            return;
-          }
-
-          if (result.slug) {
-            setCreatedProjectSlug(result.slug);
-            setValue("projectSlug", result.slug, {
-              shouldValidate: false,
-              shouldDirty: false,
-              shouldTouch: false,
-            });
-          }
-
-          setStepIndex(1);
+        createProjectMutation.mutate({
+          projectName: projectName || "",
+          projectSlug: projectSlug || "",
         });
 
         return;
@@ -160,33 +187,20 @@ export function OnboardingFlow({
   };
 
   const handleSkip = () => {
-    startTransition(async () => {
-      const result = await skipOnboardingAction();
-
-      if (result.error) {
-        toast.error(result.error);
-        return;
-      }
-
-      router.replace("/dashboard");
-    });
+    skipOnboardingMutation.mutate();
   };
 
   const handleFinish = handleSubmit((values) => {
-    startTransition(async () => {
-      const result = await completeOnboardingAction({
-        ...values,
-        projectSlug: createdProjectSlug || values.projectSlug,
-      });
-
-      if (result.error) {
-        toast.error(result.error);
-        return;
-      }
-
-      router.replace(result.slug ? `/dashboard/${result.slug}` : "/dashboard");
+    completeOnboardingMutation.mutate({
+      ...values,
+      projectSlug: createdProjectSlug || values.projectSlug,
     });
   });
+
+  const isPending =
+    createProjectMutation.isPending ||
+    skipOnboardingMutation.isPending ||
+    completeOnboardingMutation.isPending;
 
   const copySnippet = async () => {
     const snippet = `<script src="${snippetOrigin}/widget.js" data-project="${projectSlug || "your-project"}" data-position="bottom-right"></script>`;
