@@ -139,6 +139,12 @@ export default function Home() {
           <div className="flex items-center gap-3 sm:gap-4">
             <ThemeToggle />
             <a
+              href="/pricing"
+              className="hidden text-sm font-semibold text-foreground transition hover:text-bear md:block"
+            >
+              Pricing
+            </a>
+            <a
               href="#hero-form"
               className="hidden md:block whitespace-nowrap rounded-full bg-bear px-4 py-2 text-sm font-semibold text-white transition hover:bg-bear-dark"
             >

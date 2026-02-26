@@ -170,7 +170,7 @@ export default function TermsPage() {
           <h2>9. Data Portability and Deletion</h2>
           <p>
             You can export changelog data and delete your account from settings.
-            See the <Link href="/privacy">Privacy Policy</Link> for retention
+            See the <Link className='text-black dark:text-white' href="/privacy">Privacy Policy</Link> for retention
             details.
           </p>
 
