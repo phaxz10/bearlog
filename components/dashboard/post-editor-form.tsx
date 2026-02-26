@@ -279,7 +279,7 @@ export function PostEditorForm({
           ) : null}
         </label>
 
-        <div className="space-y-2">
+        <div className="flex flex-col gap-2">
           <span className="text-sm font-semibold text-foreground">
             Category
           </span>
