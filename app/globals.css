@@ -293,8 +293,6 @@ body {
   background-color: hsl(var(--border));
 }
 
-
-
 .prose pre code.hljs,
 .bearlog-widget-body pre code.hljs {
   display: block;

@@ -14,7 +14,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
   const { data: project, error } = await supabase
     .from("projects")
     .select(
-      "name, description, custom_domain, email_api_provider, email_api_key",
+      "name, description, custom_domain, email_api_provider, email_api_key, public_page_custom_css",
     )
     .eq("slug", slug)
     .eq("user_id", user.id)
@@ -38,6 +38,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
         customDomain: project.custom_domain ?? "",
         emailApiProvider: project.email_api_provider ?? "resend",
         hasEmailApiKey: Boolean(project.email_api_key),
+        publicPageCustomCss: project.public_page_custom_css ?? "",
       }}
     />
   );

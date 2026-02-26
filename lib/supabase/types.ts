@@ -73,6 +73,7 @@ export type Database = {
           is_private: boolean | null
           is_pro_branding_removed: boolean | null
           name: string
+          public_page_custom_css: string | null
           private_password: string | null
           slug: string
           user_id: string
@@ -93,6 +94,7 @@ export type Database = {
           is_private?: boolean | null
           is_pro_branding_removed?: boolean | null
           name: string
+          public_page_custom_css?: string | null
           private_password?: string | null
           slug: string
           user_id: string
@@ -113,6 +115,7 @@ export type Database = {
           is_private?: boolean | null
           is_pro_branding_removed?: boolean | null
           name?: string
+          public_page_custom_css?: string | null
           private_password?: string | null
           slug?: string
           user_id?: string

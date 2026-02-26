@@ -56,99 +56,112 @@ export default async function PublicProjectPage({
   const filteredPosts = filterPostsByCategory(posts, activeCategory);
   const { groupedByYear, orderedYears } = groupPostsByYear(filteredPosts);
   const showBranding = !project.owner_is_pro;
+  const publicPageCustomCss = project.owner_is_pro
+    ? (project.public_page_custom_css ?? "").trim()
+    : "";
 
   return (
-    <main className="min-h-screen bg-background">
-      <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
-        <h1 className="font-serif text-4xl text-foreground sm:text-5xl">
-          {project.name} changelog
-        </h1>
+    <>
+      <main className="bl-page min-h-screen bg-background">
+        <div className="bl-shell mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+          <header className="bl-header">
+            <h1 className="bl-project-title font-serif text-4xl text-foreground sm:text-5xl">
+              {project.name} changelog
+            </h1>
+          </header>
 
-        <div className="mt-6 border-t border-border" />
+          <div className="bl-divider mt-6 border-t border-border" />
 
-        <nav
-          className="mt-4 flex flex-wrap items-center gap-2"
-          aria-label="Filter changelog by category"
-        >
-          {changelogCategoryFilters.map((filter) => {
-            const isActive = filter.value === activeCategory;
-            const href =
-              filter.value === "all"
-                ? `/u/${project.slug}`
-                : `/u/${project.slug}?category=${filter.value}`;
+          <nav
+            className="bl-filters mt-4 flex flex-wrap items-center gap-2"
+            aria-label="Filter changelog by category"
+          >
+            {changelogCategoryFilters.map((filter) => {
+              const isActive = filter.value === activeCategory;
+              const href =
+                filter.value === "all"
+                  ? `/u/${project.slug}`
+                  : `/u/${project.slug}?category=${filter.value}`;
 
-            return (
-              <Link
-                key={filter.value}
-                href={href}
-                className={`rounded-full border px-3 py-1.5 text-sm transition ${
-                  isActive
-                    ? "border-foreground bg-foreground text-background"
-                    : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground"
-                }`}
+              return (
+                <Link
+                  key={filter.value}
+                  href={href}
+                  className={`bl-filter rounded-full border px-3 py-1.5 text-sm transition ${
+                    isActive
+                      ? "bl-filter--active border-foreground bg-foreground text-background"
+                      : "border-border bg-surface text-muted-foreground hover:border-border-strong hover:text-foreground"
+                  }`}
+                >
+                  {filter.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <section className="mt-6 space-y-4">
+            {orderedYears.length === 0 ? (
+              <div className="bl-empty-state rounded-xl border border-dashed border-border-strong bg-surface p-6 text-sm text-muted-foreground">
+                No changelog entries match this filter.
+              </div>
+            ) : null}
+
+            {orderedYears.map((year, index) => (
+              <details
+                key={year}
+                open={index === 0}
+                className="bl-year-group rounded-2xl border border-border bg-surface"
               >
-                {filter.label}
-              </Link>
-            );
-          })}
-        </nav>
+                <summary className="bl-year-summary cursor-pointer list-none px-4 py-3 text-sm font-semibold text-foreground sm:px-5">
+                  <span>{year}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">
+                    ({groupedByYear[year].length})
+                  </span>
+                </summary>
 
-        <section className="mt-6 space-y-4">
-          {orderedYears.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border-strong bg-surface p-6 text-sm text-muted-foreground">
-              No changelog entries match this filter.
-            </div>
-          ) : null}
+                <ul className="border-t border-border px-4 py-3 sm:px-5">
+                  {groupedByYear[year].map((post) => {
+                    const category = post.category ?? "other";
+                    const categoryStyle = changelogCategoryStyles[category];
+                    const dateValue = getPostDate(post);
 
-          {orderedYears.map((year, index) => (
-            <details
-              key={year}
-              open={index === 0}
-              className="rounded-2xl border border-border bg-surface"
-            >
-              <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold text-foreground sm:px-5">
-                <span>{year}</span>
-                <span className="ml-2 text-xs text-muted-foreground">
-                  ({groupedByYear[year].length})
-                </span>
-              </summary>
-
-              <ul className="border-t border-border px-4 py-3 sm:px-5">
-                {groupedByYear[year].map((post) => {
-                  const category = post.category ?? "other";
-                  const categoryStyle = changelogCategoryStyles[category];
-                  const dateValue = getPostDate(post);
-
-                  return (
-                    <li
-                      key={post.id}
-                      className="border-b border-border py-3 last:border-none last:pb-0 first:pt-0"
-                    >
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <span>[{formatChangelogDate(dateValue, "MMM d")}]</span>
-                        <Badge
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${categoryStyle.badge} ${categoryStyle.text}`}
-                        >
-                          {category}
-                        </Badge>
-                      </div>
-
-                      <Link
-                        href={`/u/${project.slug}/posts/${post.id}`}
-                        className="mt-1 inline-block text-base font-semibold text-foreground hover:underline"
+                    return (
+                      <li
+                        key={post.id}
+                        className="bl-post-item border-b border-border py-3 last:border-none last:pb-0 first:pt-0"
                       >
-                        {post.title}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </details>
-          ))}
-        </section>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                          <span className="bl-post-date">
+                            [{formatChangelogDate(dateValue, "MMM d")}]
+                          </span>
+                          <Badge
+                            className={`bl-category rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize ${categoryStyle.badge} ${categoryStyle.text}`}
+                          >
+                            {category}
+                          </Badge>
+                        </div>
 
-        {showBranding ? <ChangelogBranding /> : null}
-      </div>
-    </main>
+                        <Link
+                          href={`/u/${project.slug}/posts/${post.id}`}
+                          className="bl-post-link mt-1 inline-block text-base font-semibold text-foreground hover:underline"
+                        >
+                          {post.title}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            ))}
+          </section>
+
+          {showBranding ? <ChangelogBranding className="bl-branding" /> : null}
+        </div>
+      </main>
+
+      {publicPageCustomCss ? (
+        <style dangerouslySetInnerHTML={{ __html: publicPageCustomCss }} />
+      ) : null}
+    </>
   );
 }

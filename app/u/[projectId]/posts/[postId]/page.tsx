@@ -65,44 +65,53 @@ export default async function PublicChangelogPostPage({
   const categoryStyle = changelogCategoryStyles[category];
   const publishedAt = getPostDate(post);
   const showBranding = !project.owner_is_pro;
+  const publicPageCustomCss = project.owner_is_pro
+    ? (project.public_page_custom_css ?? "").trim()
+    : "";
 
   return (
-    <main className="min-h-screen bg-background">
-      <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <header>
-          <p className="text-sm text-muted-foreground">
-            <Link
-              href={`/u/${project.slug}`}
-              className="hover:text-foreground hover:underline"
-            >
-              {project.name} changelog
-            </Link>
-          </p>
+    <>
+      <main className="bl-page min-h-screen bg-background">
+        <div className="bl-shell mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+          <header className="bl-header">
+            <p className="text-sm text-muted-foreground">
+              <Link
+                href={`/u/${project.slug}`}
+                className="bl-post-link hover:text-foreground hover:underline"
+              >
+                {project.name} changelog
+              </Link>
+            </p>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-xs text-muted-foreground">
-              [{formatChangelogDate(publishedAt, "MMMM d, yyyy")}]
-            </span>
-            <Badge
-              className={`rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${categoryStyle.badge} ${categoryStyle.text}`}
-            >
-              {category}
-            </Badge>
-          </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <span className="bl-post-date text-xs text-muted-foreground">
+                [{formatChangelogDate(publishedAt, "MMMM d, yyyy")}]
+              </span>
+              <Badge
+                className={`bl-category rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${categoryStyle.badge} ${categoryStyle.text}`}
+              >
+                {category}
+              </Badge>
+            </div>
 
-          <h1 className="mt-3 font-serif text-3xl text-foreground sm:text-4xl">
-            {post.title}
-          </h1>
-        </header>
+            <h1 className="bl-project-title mt-3 font-serif text-3xl text-foreground sm:text-4xl">
+              {post.title}
+            </h1>
+          </header>
 
-        <div className="mt-6 border-t border-border" />
+          <div className="bl-divider mt-6 border-t border-border" />
 
-        <PublicPostMarkdown className="mt-6">
-          {post.body ?? ""}
-        </PublicPostMarkdown>
+          <PublicPostMarkdown className="bl-post-body mt-6">
+            {post.body ?? ""}
+          </PublicPostMarkdown>
 
-        {showBranding ? <ChangelogBranding /> : null}
-      </div>
-    </main>
+          {showBranding ? <ChangelogBranding className="bl-branding" /> : null}
+        </div>
+      </main>
+
+      {publicPageCustomCss ? (
+        <style dangerouslySetInnerHTML={{ __html: publicPageCustomCss }} />
+      ) : null}
+    </>
   );
 }
