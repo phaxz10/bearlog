@@ -22,9 +22,10 @@ export function SidebarNav({ basePath, items }: SidebarNavProps) {
     <nav className="space-y-1">
       {items.map((item) => {
         const href = `${basePath}${item.href}`;
-        const isActive = item.href
-          ? pathname.startsWith(href)
-          : pathname === basePath;
+        const isActive =
+          item.href === ""
+            ? pathname === basePath || pathname.startsWith(`${basePath}/posts`)
+            : pathname.startsWith(href);
 
         return (
           <Button

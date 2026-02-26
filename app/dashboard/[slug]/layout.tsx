@@ -56,7 +56,7 @@ export default async function DashboardSlugLayout({
               items={dashboardNavItems}
             />
             <Link
-              href="/"
+              href={`/dashboard/${slug}`}
               className="shrink-0 text-base font-semibold text-foreground sm:text-lg"
             >
               BearLog
