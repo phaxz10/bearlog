@@ -137,6 +137,8 @@ export async function createPostAction(input: unknown) {
 
     revalidatePath(`/dashboard/${parsed.data.projectSlug}`);
     revalidatePath(`/dashboard/${parsed.data.projectSlug}/posts/${post.id}`);
+    revalidatePath(`/u/${parsed.data.projectSlug}`);
+    revalidatePath(`/u/${parsed.data.projectSlug}/rss.xml`);
 
     return {
       success: true,
@@ -192,6 +194,8 @@ export async function updatePostAction(input: unknown) {
     revalidatePath(
       `/dashboard/${parsed.data.projectSlug}/posts/${parsed.data.postId}`,
     );
+    revalidatePath(`/u/${parsed.data.projectSlug}`);
+    revalidatePath(`/u/${parsed.data.projectSlug}/rss.xml`);
 
     return {
       success: true,
@@ -234,6 +238,8 @@ export async function togglePostStatusAction(
     }
 
     revalidatePath(`/dashboard/${input.projectSlug}`);
+    revalidatePath(`/u/${input.projectSlug}`);
+    revalidatePath(`/u/${input.projectSlug}/rss.xml`);
     return { success: true };
   } catch {
     return { error: "Could not update post status right now." };
@@ -260,6 +266,8 @@ export async function deletePostAction(input: MutatePostInput) {
     }
 
     revalidatePath(`/dashboard/${input.projectSlug}`);
+    revalidatePath(`/u/${input.projectSlug}`);
+    revalidatePath(`/u/${input.projectSlug}/rss.xml`);
     return { success: true };
   } catch {
     return { error: "Could not delete this post right now." };

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChangelogBranding } from "@/components/public/changelog-branding";
 import { SubscribeForm } from "@/components/public/subscribe-form";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -35,7 +34,28 @@ export async function generateMetadata({
     return getMissingProjectMetadata();
   }
 
-  return getProjectChangelogMetadata(project);
+  const metadata = getProjectChangelogMetadata(project);
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://bearlog.app"
+  ).replace(/\/$/, "");
+  const publicBase = project.custom_domain
+    ? `https://${project.custom_domain}`
+    : `${appUrl}/u/${project.slug}`;
+
+  return {
+    ...metadata,
+    alternates: {
+      ...metadata.alternates,
+      types: {
+        "application/rss+xml": [
+          {
+            url: `${publicBase}/rss.xml`,
+            title: `${project.name} Changelog`,
+          },
+        ],
+      },
+    },
+  };
 }
 
 export default async function PublicProjectPage({
@@ -63,6 +83,12 @@ export default async function PublicProjectPage({
   const showSubscribe = Boolean(
     project.email_api_key && project.email_from_address,
   );
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://bearlog.app"
+  ).replace(/\/$/, "");
+  const publicBase = project.custom_domain
+    ? `https://${project.custom_domain}`
+    : `${appUrl}/u/${project.slug}`;
 
   return (
     <>
@@ -132,6 +158,7 @@ export default async function PublicProjectPage({
                     return (
                       <li
                         key={post.id}
+                        id={`post-${post.id}`}
                         className="bl-post-item border-b border-border py-3 last:border-none last:pb-0 first:pt-0"
                       >
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -173,7 +200,40 @@ export default async function PublicProjectPage({
             </section>
           ) : null}
 
-          {showBranding ? <ChangelogBranding className="bl-branding" /> : null}
+          <footer className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground">
+            <Link
+              href={`${publicBase}/rss.xml`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 transition hover:text-foreground"
+              title="Subscribe via RSS"
+            >
+              <svg
+                className="size-3.5 text-orange-500"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19.01 7.38 20 6.18 20C4.98 20 4 19.01 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1z" />
+              </svg>
+              RSS
+            </Link>
+
+            {showBranding ? (
+              <>
+                <span aria-hidden="true">-</span>
+                <span className="bl-branding">
+                  Powered by{" "}
+                  <Link
+                    href="/"
+                    className="font-semibold text-foreground hover:underline"
+                  >
+                    BearLog
+                  </Link>
+                </span>
+              </>
+            ) : null}
+          </footer>
         </div>
       </main>
 

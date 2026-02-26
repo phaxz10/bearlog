@@ -27,6 +27,7 @@ import {
 type WidgetSettingsFormProps = {
   projectSlug: string;
   isPro: boolean;
+  defaultPublicBase: string;
   defaultValues: WidgetConfig;
 };
 
@@ -241,6 +242,7 @@ function WidgetPreview({ srcdoc }: { srcdoc: string }) {
 export function WidgetSettingsForm({
   projectSlug,
   isPro,
+  defaultPublicBase,
   defaultValues,
 }: WidgetSettingsFormProps) {
   const [config, setConfig] = useState<WidgetConfig>(defaultValues);
@@ -250,6 +252,7 @@ export function WidgetSettingsForm({
     "idle" | "saving" | "saved" | "error"
   >("idle");
   const [previewSrcdoc, setPreviewSrcdoc] = useState("");
+  const [rssCopyState, setRssCopyState] = useState<CopyState>("idle");
 
   const saveWidgetMutation = useMutation({
     mutationFn: async (nextConfig: WidgetConfig) => {
@@ -303,6 +306,17 @@ export function WidgetSettingsForm({
     [config, projectSlug, origin],
   );
 
+  const publicBase = useMemo(() => {
+    const trimmed = defaultPublicBase.trim();
+    if (trimmed) {
+      return trimmed.replace(/\/$/, "");
+    }
+
+    return `${origin}/u/${projectSlug}`;
+  }, [defaultPublicBase, origin, projectSlug]);
+
+  const rssFeedUrl = useMemo(() => `${publicBase}/rss.xml`, [publicBase]);
+
   const setField = <K extends keyof WidgetConfig>(
     key: K,
     value: WidgetConfig[K],
@@ -315,6 +329,17 @@ export function WidgetSettingsForm({
 
   const save = async () => {
     saveWidgetMutation.mutate(config);
+  };
+
+  const copyRssFeedUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(rssFeedUrl);
+      setRssCopyState("copied");
+      window.setTimeout(() => setRssCopyState("idle"), 1800);
+    } catch {
+      setRssCopyState("failed");
+      window.setTimeout(() => setRssCopyState("idle"), 2200);
+    }
   };
 
   const handleCustomCssKeyDown = (
@@ -342,7 +367,7 @@ export function WidgetSettingsForm({
           </p>
         </div>
         <Link
-          href={`/u/${projectSlug}`}
+          href={publicBase}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground"
@@ -528,6 +553,30 @@ export function WidgetSettingsForm({
             </span>
           </p>
         ) : null}
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">
+        <p className="text-sm font-semibold text-foreground">RSS feed</p>
+        <p className="text-sm text-muted-foreground">
+          Share this feed URL to let users subscribe in Feedly, Slack, Zapier,
+          and other RSS tools.
+        </p>
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <code className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-muted-foreground">
+            {rssFeedUrl}
+          </code>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={copyRssFeedUrl}
+            className="shrink-0 rounded-lg"
+          >
+            {rssCopyState === "copied" ? "Copied" : null}
+            {rssCopyState === "failed" ? "Copy failed" : null}
+            {rssCopyState === "idle" ? "Copy" : null}
+          </Button>
+        </div>
       </section>
 
       <section className="space-y-3 rounded-2xl border border-border bg-surface p-5">

@@ -78,6 +78,7 @@ export async function updateProjectGeneralAction(input: unknown) {
     revalidatePath(`/dashboard/${parsed.data.projectSlug}`);
     revalidatePath(`/dashboard/${parsed.data.projectSlug}/settings`);
     revalidatePath(`/u/${parsed.data.projectSlug}`);
+    revalidatePath(`/u/${parsed.data.projectSlug}/rss.xml`);
 
     return { success: true };
   } catch {
@@ -128,6 +129,7 @@ export async function updateProjectPublicPageCssAction(input: unknown) {
     revalidatePath(`/dashboard/${parsed.data.projectSlug}`);
     revalidatePath(`/dashboard/${parsed.data.projectSlug}/settings`);
     revalidatePath(`/u/${parsed.data.projectSlug}`);
+    revalidatePath(`/u/${parsed.data.projectSlug}/rss.xml`);
 
     return { success: true };
   } catch {
@@ -200,6 +202,7 @@ export async function deleteAllProjectPostsAction(input: unknown) {
     revalidatePath(`/dashboard/${parsed.data.projectSlug}`);
     revalidatePath(`/dashboard/${parsed.data.projectSlug}/settings`);
     revalidatePath(`/u/${parsed.data.projectSlug}`);
+    revalidatePath(`/u/${parsed.data.projectSlug}/rss.xml`);
 
     return { success: true, deletedCount: postIds.length };
   } catch {
@@ -292,6 +295,7 @@ export async function deleteProjectAction(input: unknown) {
     revalidatePath("/dashboard");
     revalidatePath(`/dashboard/${parsed.data.projectSlug}`);
     revalidatePath(`/u/${parsed.data.projectSlug}`);
+    revalidatePath(`/u/${parsed.data.projectSlug}/rss.xml`);
 
     return { success: true };
   } catch {

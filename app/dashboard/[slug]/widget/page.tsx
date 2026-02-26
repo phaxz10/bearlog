@@ -16,7 +16,7 @@ export default async function WidgetPage({ params }: WidgetPageProps) {
   const { data: project, error } = await supabase
     .from("projects")
     .select(
-      "slug, widget_mode, widget_position, widget_color, widget_text, widget_custom_css",
+      "slug, custom_domain, widget_mode, widget_position, widget_color, widget_text, widget_custom_css",
     )
     .eq("slug", slug)
     .eq("user_id", user.id)
@@ -37,11 +37,18 @@ export default async function WidgetPage({ params }: WidgetPageProps) {
     project.widget_position === "top-left"
       ? project.widget_position
       : "bottom-right";
+  const appUrl = (
+    process.env.NEXT_PUBLIC_APP_URL ?? "https://bearlog.app"
+  ).replace(/\/$/, "");
+  const defaultPublicBase = project.custom_domain
+    ? `https://${project.custom_domain}`
+    : `${appUrl}/u/${slug}`;
 
   return (
     <WidgetSettingsForm
       projectSlug={slug}
       isPro={userIsPro}
+      defaultPublicBase={defaultPublicBase}
       defaultValues={{
         mode,
         position,

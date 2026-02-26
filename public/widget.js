@@ -273,8 +273,9 @@
       ".bearlog-widget-sub-btn{padding:6px 12px;background:#8B5E3C;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}" +
       ".bearlog-widget-sub-btn:disabled{opacity:0.7;cursor:not-allowed;}" +
       ".bearlog-widget-sub-msg{width:100%;margin:0;font-size:11px;}" +
-      ".bearlog-widget-footer{padding:10px 12px;text-align:center;font-size:10px;color:#94a3b8;border-top:1px solid #f1f5f9;}" +
-      ".bearlog-widget-footer a{color:inherit;text-decoration:none;}";
+      ".bearlog-widget-footer{padding:10px 14px;display:flex;align-items:center;gap:6px;font-size:11px;color:#94a3b8;border-top:1px solid #f1f5f9;}" +
+      ".bearlog-widget-footer a{font-size:11px;color:#94a3b8;text-decoration:none;display:inline-flex;align-items:center;gap:3px;}" +
+      ".bearlog-widget-footer a:hover{color:#64748b;}";
 
     styleTag.textContent =
       buttonCss + modalCss + sharedCss + (config.customCss || "");
@@ -475,19 +476,44 @@
   }
 
   function renderFooter() {
-    if (!config.showBranding) return;
-
     const footer = document.createElement("div");
     footer.className = "bearlog-widget-footer";
-    footer.append("Powered by ");
 
-    const link = document.createElement("a");
-    link.href = apiBase;
-    link.target = "_blank";
-    link.rel = "noreferrer";
-    link.textContent = "BearLog";
+    const basePublicUrl = (
+      config.publicUrl || `${apiBase}/u/${projectSlug}`
+    ).replace(/\/$/, "");
 
-    footer.appendChild(link);
+    const rssLink = document.createElement("a");
+    rssLink.href = `${basePublicUrl}/rss.xml`;
+    rssLink.target = "_blank";
+    rssLink.rel = "noreferrer";
+    rssLink.title = "Subscribe via RSS";
+    rssLink.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 24 24" fill="#f97316" aria-hidden="true">' +
+      '<path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19.01 7.38 20 6.18 20C4.98 20 4 19.01 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1z"/></svg>' +
+      "<span>RSS</span>";
+
+    footer.appendChild(rssLink);
+
+    if (config.showBranding) {
+      const separator = document.createElement("span");
+      separator.textContent = "·";
+      separator.setAttribute("aria-hidden", "true");
+      footer.appendChild(separator);
+
+      const label = document.createElement("span");
+      label.textContent = "Powered by";
+      footer.appendChild(label);
+
+      const link = document.createElement("a");
+      link.href = apiBase;
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      link.textContent = "BearLog";
+
+      footer.appendChild(link);
+    }
+
     modal.appendChild(footer);
   }
 
