@@ -475,9 +475,17 @@ export default function Home() {
             </div>
             <nav aria-label="Footer" className="md:justify-self-end">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground">
-                Legal
+                Links
               </p>
               <ul className="mt-3 space-y-2">
+                <li>
+                  <a
+                    href="/pricing"
+                    className="transition hover:text-foreground"
+                  >
+                    Pricing
+                  </a>
+                </li>
                 <li>
                   <a
                     href="/privacy"
