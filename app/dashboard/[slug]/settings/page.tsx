@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { ProjectSettingsForm } from "@/components/dashboard/project-settings-form";
 import { requireUser } from "@/lib/auth/require-user";
 import { isProUser } from "@/lib/billing/entitlements";
-import { getCheckoutUrl } from "@/lib/billing/lemonsqueezy";
 
 type SettingsPageProps = {
   params: Promise<unknown>;
@@ -29,23 +28,11 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
     redirect("/dashboard");
   }
 
-  const checkoutUrl = (() => {
-    try {
-      return getCheckoutUrl({
-        userId: user.id,
-        email: user.email,
-      });
-    } catch {
-      return null;
-    }
-  })();
-
   return (
     <ProjectSettingsForm
       projectSlug={slug}
       isPro={isProUser(user)}
       billing={{
-        checkoutUrl,
         hasSubscription: Boolean(user.ls_subscription_id),
         status: user.subscription_status ?? "free",
         renewsAt: user.subscription_renews_at,

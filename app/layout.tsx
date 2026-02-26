@@ -117,7 +117,7 @@ export default async function RootLayout({
         </QueryProvider>
         <Script
           src="https://app.lemonsqueezy.com/js/lemon.js"
-          strategy="lazyOnload"
+          strategy="afterInteractive"
         />
       </body>
     </html>

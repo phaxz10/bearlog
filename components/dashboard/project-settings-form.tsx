@@ -2,7 +2,6 @@
 
 import { format } from "date-fns";
 import { Check, Info, Lock, Sparkles } from "lucide-react";
-import Link from "next/link";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
@@ -32,7 +31,6 @@ type ProjectSettingsFormProps = {
   projectSlug: string;
   isPro: boolean;
   billing: {
-    checkoutUrl: string | null;
     hasSubscription: boolean;
     status: string;
     renewsAt: string | null;
@@ -120,6 +118,7 @@ export function ProjectSettingsForm({
 
   const [isBillingPortalPending, startBillingPortalTransition] =
     useTransition();
+  const [isUpgradePending, startUpgradeTransition] = useTransition();
 
   const handleManageSubscription = () => {
     startBillingPortalTransition(async () => {
@@ -137,6 +136,46 @@ export function ProjectSettingsForm({
         toast.error(
           payload?.error ?? "Could not open billing portal right now.",
         );
+        return;
+      }
+
+      window.location.assign(payload.url);
+    });
+  };
+
+  const handleUpgradeToPro = () => {
+    startUpgradeTransition(async () => {
+      const response = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ projectSlug }),
+      });
+
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        url?: string;
+      } | null;
+
+      if (!response.ok || !payload?.url) {
+        toast.error(payload?.error ?? "Could not open checkout right now.");
+        return;
+      }
+
+      const maybeWindow = window as Window & {
+        LemonSqueezy?: {
+          Url?: {
+            Open?: (url: string) => void;
+          };
+        };
+        createLemonSqueezy?: () => void;
+      };
+
+      maybeWindow.createLemonSqueezy?.();
+
+      if (maybeWindow.LemonSqueezy?.Url?.Open) {
+        maybeWindow.LemonSqueezy.Url.Open(payload.url);
         return;
       }
 
@@ -364,19 +403,15 @@ export function ProjectSettingsForm({
                 </p>
               </div>
 
-              {billing.checkoutUrl ? (
-                <Button asChild className="rounded-full">
-                  <Link href={billing.checkoutUrl} data-lemon-squeezy="true">
-                    <Sparkles className="size-4" />
-                    Upgrade to Pro - $9/mo
-                  </Link>
-                </Button>
-              ) : (
-                <Button type="button" disabled className="rounded-full">
-                  <Sparkles className="size-4" />
-                  Checkout unavailable
-                </Button>
-              )}
+              <Button
+                type="button"
+                onClick={handleUpgradeToPro}
+                disabled={isUpgradePending}
+                className="rounded-full"
+              >
+                <Sparkles className="size-4" />
+                {isUpgradePending ? "Opening..." : "Upgrade to Pro - $9/mo"}
+              </Button>
             </div>
           </div>
         )}
