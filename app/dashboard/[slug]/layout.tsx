@@ -59,7 +59,7 @@ export default async function DashboardSlugLayout({
               href={`/dashboard/${slug}`}
               className="shrink-0 text-base font-semibold text-foreground sm:text-lg"
             >
-              BearLog
+              🐻 BearLog
             </Link>
             <div className="hidden md:block">
               <ProjectSwitcher projects={projects} activeSlug={slug} />
