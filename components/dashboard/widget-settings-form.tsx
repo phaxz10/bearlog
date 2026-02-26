@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -247,7 +248,6 @@ export function WidgetSettingsForm({
   const [saveState, setSaveState] = useState<
     "idle" | "saving" | "saved" | "error"
   >("idle");
-  const [message, setMessage] = useState<string | null>(null);
   const [previewSrcdoc, setPreviewSrcdoc] = useState("");
 
   useEffect(() => {
@@ -280,14 +280,10 @@ export function WidgetSettingsForm({
     if (saveState !== "idle") {
       setSaveState("idle");
     }
-    if (message) {
-      setMessage(null);
-    }
   };
 
   const save = async () => {
     setSaveState("saving");
-    setMessage(null);
 
     const response = await fetch(`/api/projects/${projectSlug}/widget`, {
       method: "PATCH",
@@ -298,13 +294,13 @@ export function WidgetSettingsForm({
     if (!response?.ok) {
       const payload = await response?.json().catch(() => null);
       setSaveState("error");
-      setMessage(payload?.error ?? "Could not save widget settings.");
+      toast.error(payload?.error ?? "Could not save widget settings.");
       return;
     }
 
     setSavedConfig(config);
     setSaveState("saved");
-    setMessage("Widget settings saved.");
+    toast.success("Widget settings saved.");
     window.setTimeout(() => setSaveState("idle"), 1200);
   };
 
@@ -580,12 +576,6 @@ export function WidgetSettingsForm({
           </>
         )}
       </section>
-
-      {message ? (
-        <p className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground">
-          {message}
-        </p>
-      ) : null}
 
       {hasChanges ? (
         <div className="fixed right-0 bottom-0 left-0 z-50 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur sm:px-6">

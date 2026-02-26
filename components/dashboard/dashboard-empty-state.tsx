@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { createProjectAction } from "@/app/dashboard/actions";
 import { toProjectSlug } from "@/lib/projects/slug";
 
@@ -10,7 +11,6 @@ export function DashboardEmptyState() {
   const [projectName, setProjectName] = useState("");
   const [projectSlug, setProjectSlug] = useState("");
   const [isSlugCustom, setIsSlugCustom] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -21,7 +21,6 @@ export function DashboardEmptyState() {
 
   const handleCreate = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage(null);
 
     startTransition(async () => {
       const result = await createProjectAction({
@@ -30,11 +29,12 @@ export function DashboardEmptyState() {
       });
 
       if (result.error) {
-        setMessage(result.error);
+        toast.error(result.error);
         return;
       }
 
       if (result.slug) {
+        toast.success("Project created.");
         router.replace(`/dashboard/${result.slug}`);
       }
     });
@@ -84,12 +84,6 @@ export function DashboardEmptyState() {
               This becomes your public URL path: /u/{projectSlug || "my-app"}
             </p>
           </label>
-
-          {message ? (
-            <p className="rounded-lg border border-danger/30 bg-danger-bg px-3 py-2 text-sm text-danger">
-              {message}
-            </p>
-          ) : null}
 
           <button
             type="submit"

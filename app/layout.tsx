@@ -6,6 +6,7 @@ import {
 } from "next/font/google";
 import { cookies } from "next/headers";
 import { QueryProvider } from "@/components/providers/query-provider";
+import { SonnerProvider } from "@/components/providers/sonner-provider";
 import "./globals.css";
 import Script from "next/script";
 
@@ -110,7 +111,10 @@ export default async function RootLayout({
       <body
         className={`${plusJakartaSans.variable} ${jetbrainsMono.variable} ${sourceSerif.variable} font-sans antialiased`}
       >
-        <QueryProvider>{children}</QueryProvider>
+        <QueryProvider>
+          {children}
+          <SonnerProvider />
+        </QueryProvider>
       </body>
     </html>
   );

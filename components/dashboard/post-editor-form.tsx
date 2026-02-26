@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 import { MAX_POST_IMAGE_SIZE } from "@/app/constants";
 import { createPostAction, updatePostAction } from "@/app/dashboard/actions";
 import {
@@ -42,7 +43,6 @@ export function PostEditorForm({
   initialValues,
 }: PostEditorFormProps) {
   const router = useRouter();
-  const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [isAutosaving, setIsAutosaving] = useState(false);
   const [lastAutosaveAt, setLastAutosaveAt] = useState<Date | null>(null);
@@ -115,7 +115,7 @@ export function PostEditorForm({
       });
 
       if (result.error) {
-        setMessage(result.error);
+        toast.error(result.error, { id: "post-autosave-error" });
       } else {
         setLastAutosaveAt(new Date());
         reset(values, { keepTouched: true });
@@ -184,8 +184,6 @@ export function PostEditorForm({
 
   const submitEditor = (nextStatus: PostEditorValues["status"]) =>
     handleSubmit((values) => {
-      setMessage(null);
-
       startTransition(async () => {
         const payload = {
           ...values,
@@ -197,11 +195,14 @@ export function PostEditorForm({
           const result = await createPostAction(payload);
 
           if (result.error) {
-            setMessage(result.error);
+            toast.error(result.error);
             return;
           }
 
           if (result.postId) {
+            toast.success(
+              nextStatus === "published" ? "Post published." : "Draft saved.",
+            );
             router.replace(`/dashboard/${projectSlug}`);
             router.refresh();
             return;
@@ -213,13 +214,13 @@ export function PostEditorForm({
           });
 
           if (result.error) {
-            setMessage(result.error);
+            toast.error(result.error);
             return;
           }
         }
 
         router.refresh();
-        setMessage(
+        toast.success(
           nextStatus === "published" ? "Post published." : "Draft saved.",
         );
       });
@@ -227,7 +228,7 @@ export function PostEditorForm({
 
   useEffect(() => {
     reset(defaultValues);
-  }, [defaultValues]);
+  }, [defaultValues, reset]);
 
   return (
     <section className="space-y-5">
@@ -374,7 +375,7 @@ export function PostEditorForm({
                 onImageUpload={handleImageUpload}
                 onImageUploadStateChange={setIsImageUploading}
                 onImageUploadError={(uploadMessage) =>
-                  setMessage(uploadMessage)
+                  toast.error(uploadMessage)
                 }
               />
             )}
@@ -387,12 +388,6 @@ export function PostEditorForm({
           ) : null}
         </div>
       </div>
-
-      {message ? (
-        <p className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground">
-          {message}
-        </p>
-      ) : null}
 
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Button

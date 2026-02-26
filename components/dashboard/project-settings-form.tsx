@@ -2,6 +2,7 @@
 
 import { Info, Lock } from "lucide-react";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import {
   updateProjectGeneralAction,
   updateProjectPublicPageCssAction,
@@ -48,14 +49,11 @@ export function ProjectSettingsForm({
   const [publicPageCustomCss, setPublicPageCustomCss] = useState(
     defaultValues.publicPageCustomCss,
   );
-  const [generalMessage, setGeneralMessage] = useState<string | null>(null);
-  const [cssMessage, setCssMessage] = useState<string | null>(null);
   const [isGeneralPending, startGeneralTransition] = useTransition();
   const [isCssPending, startCssTransition] = useTransition();
 
   const handleSaveGeneral = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setGeneralMessage(null);
 
     startGeneralTransition(async () => {
       const result = await updateProjectGeneralAction({
@@ -65,17 +63,16 @@ export function ProjectSettingsForm({
       });
 
       if (result.error) {
-        setGeneralMessage(result.error);
+        toast.error(result.error);
         return;
       }
 
-      setGeneralMessage("Project settings saved.");
+      toast.success("Project settings saved.");
     });
   };
 
   const handleSavePublicPageCss = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setCssMessage(null);
 
     startCssTransition(async () => {
       const result = await updateProjectPublicPageCssAction({
@@ -84,11 +81,11 @@ export function ProjectSettingsForm({
       });
 
       if (result.error) {
-        setCssMessage(result.error);
+        toast.error(result.error);
         return;
       }
 
-      setCssMessage("Public page CSS saved.");
+      toast.success("Public page CSS saved.");
     });
   };
 
@@ -138,12 +135,6 @@ export function ProjectSettingsForm({
         </label>
 
         <p className="text-xs text-muted-foreground">Slug: /u/{projectSlug}</p>
-
-        {generalMessage ? (
-          <p className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground">
-            {generalMessage}
-          </p>
-        ) : null}
 
         <div className="flex justify-end">
           <Button
@@ -230,12 +221,6 @@ export function ProjectSettingsForm({
             </p>
           </>
         )}
-
-        {cssMessage ? (
-          <p className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground">
-            {cssMessage}
-          </p>
-        ) : null}
 
         <div className="flex justify-end">
           <Button

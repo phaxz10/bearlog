@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { FormEvent } from "react";
 import { useEffect, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { createProjectAction } from "@/app/dashboard/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -43,7 +44,6 @@ export function ProjectSwitcher({
   const [projectName, setProjectName] = useState("");
   const [projectSlug, setProjectSlug] = useState("");
   const [isSlugCustom, setIsSlugCustom] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -56,12 +56,10 @@ export function ProjectSwitcher({
     setProjectName("");
     setProjectSlug("");
     setIsSlugCustom(false);
-    setMessage(null);
   };
 
   const handleCreateProject = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage(null);
 
     startTransition(async () => {
       const result = await createProjectAction({
@@ -70,11 +68,12 @@ export function ProjectSwitcher({
       });
 
       if (result.error) {
-        setMessage(result.error);
+        toast.error(result.error);
         return;
       }
 
       if (result.slug) {
+        toast.success("Project created.");
         resetDialogState();
         setIsCreateDialogOpen(false);
         router.push(`/dashboard/${result.slug}`);
@@ -129,12 +128,6 @@ export function ProjectSwitcher({
                 Public URL: /u/{projectSlug || "my-app"}
               </p>
             </div>
-
-            {message ? (
-              <p className="rounded-md border border-destructive/30 bg-danger-bg px-3 py-2 text-sm text-destructive">
-                {message}
-              </p>
-            ) : null}
 
             <DialogFooter>
               <Button

@@ -1,8 +1,10 @@
 "use client";
 
 import { format } from "date-fns";
+import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
+import { toast } from "sonner";
 import {
   deletePostAction,
   togglePostStatusAction,
@@ -22,7 +24,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useUrlFilter } from "@/lib/hooks/use-url-filter";
 import type { Database } from "@/lib/supabase/types";
-import { Trash2 } from "lucide-react";
 
 type CategoryFilter = "all" | Database["public"]["Enums"]["post_category"];
 
@@ -88,7 +89,6 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
     allowedValues: categoryFilterValues,
   });
   const [activePostId, setActivePostId] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const filteredPosts = useMemo(() => {
@@ -102,7 +102,6 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
   const hasPosts = posts.length > 0;
 
   const handleToggle = (post: DashboardPost) => {
-    setMessage(null);
     setActivePostId(post.id);
 
     const nextStatus = post.status === "published" ? "draft" : "published";
@@ -115,7 +114,13 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
       });
 
       if (result.error) {
-        setMessage(result.error);
+        toast.error(result.error);
+      } else {
+        toast.success(
+          nextStatus === "published"
+            ? "Post published."
+            : "Post moved to draft.",
+        );
       }
 
       setActivePostId(null);
@@ -123,14 +128,15 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
   };
 
   const handleDelete = (post: DashboardPost) => {
-    setMessage(null);
     setActivePostId(post.id);
 
     startTransition(async () => {
       const result = await deletePostAction({ postId: post.id, projectSlug });
 
       if (result.error) {
-        setMessage(result.error);
+        toast.error(result.error);
+      } else {
+        toast.success("Post deleted.");
       }
 
       setActivePostId(null);
@@ -177,12 +183,6 @@ export function PostsList({ projectSlug, posts }: PostsListProps) {
           );
         })}
       </div>
-
-      {message ? (
-        <p className="rounded-lg border border-danger/35 bg-danger-bg px-3 py-2 text-sm text-danger">
-          {message}
-        </p>
-      ) : null}
 
       {!hasPosts ? (
         <div className="rounded-2xl border border-dashed border-border-strong bg-surface p-8 text-center">

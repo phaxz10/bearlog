@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import {
   completeOnboardingAction,
   createFirstProjectAction,
@@ -57,7 +58,6 @@ export function OnboardingFlow({
   const [createdProjectSlug, setCreatedProjectSlug] = useState<string | null>(
     existingProject?.slug ?? null,
   );
-  const [message, setMessage] = useState<string | null>(null);
   const [snippetOrigin, setSnippetOrigin] = useState("https://bearlog.app");
   const [isPending, startTransition] = useTransition();
 
@@ -118,8 +118,6 @@ export function OnboardingFlow({
       }
 
       if (!createdProjectSlug) {
-        setMessage(null);
-
         startTransition(async () => {
           const result = await createFirstProjectAction({
             projectName: projectName || "",
@@ -127,7 +125,7 @@ export function OnboardingFlow({
           });
 
           if (result.error) {
-            setMessage(result.error);
+            toast.error(result.error);
             return;
           }
 
@@ -154,22 +152,19 @@ export function OnboardingFlow({
       }
     }
 
-    setMessage(null);
     setStepIndex((prev) => Math.min(prev + 1, onboardingSteps.length - 1));
   };
 
   const previousStep = () => {
-    setMessage(null);
     setStepIndex((prev) => Math.max(prev - 1, 0));
   };
 
   const handleSkip = () => {
-    setMessage(null);
     startTransition(async () => {
       const result = await skipOnboardingAction();
 
       if (result.error) {
-        setMessage(result.error);
+        toast.error(result.error);
         return;
       }
 
@@ -178,8 +173,6 @@ export function OnboardingFlow({
   };
 
   const handleFinish = handleSubmit((values) => {
-    setMessage(null);
-
     startTransition(async () => {
       const result = await completeOnboardingAction({
         ...values,
@@ -187,7 +180,7 @@ export function OnboardingFlow({
       });
 
       if (result.error) {
-        setMessage(result.error);
+        toast.error(result.error);
         return;
       }
 
@@ -200,9 +193,9 @@ export function OnboardingFlow({
 
     try {
       await navigator.clipboard.writeText(snippet);
-      setMessage("Widget snippet copied.");
+      toast.success("Widget snippet copied.");
     } catch {
-      setMessage("Could not copy automatically. Please copy it manually.");
+      toast.error("Could not copy automatically. Please copy it manually.");
     }
   };
 
@@ -406,12 +399,6 @@ export function OnboardingFlow({
               </button>
             </div>
           </div>
-        ) : null}
-
-        {message ? (
-          <p className="rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground">
-            {message}
-          </p>
         ) : null}
 
         <div className="flex items-center justify-between gap-3">
