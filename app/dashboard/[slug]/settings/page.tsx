@@ -5,10 +5,15 @@ import { isProUser } from "@/lib/billing/entitlements";
 
 type SettingsPageProps = {
   params: Promise<unknown>;
+  searchParams: Promise<unknown>;
 };
 
-export default async function SettingsPage({ params }: SettingsPageProps) {
+export default async function SettingsPage({
+  params,
+  searchParams,
+}: SettingsPageProps) {
   const { slug } = (await params) as { slug: string };
+  const query = (await searchParams) as { billing?: string };
   const { supabase, user } = await requireUser();
 
   const { data: project, error } = await supabase
@@ -37,6 +42,7 @@ export default async function SettingsPage({ params }: SettingsPageProps) {
         status: user.subscription_status ?? "free",
         renewsAt: user.subscription_renews_at,
         endsAt: user.subscription_ends_at,
+        shouldPollForUpgrade: query.billing === "success",
       }}
       defaultValues={{
         name: project.name,
