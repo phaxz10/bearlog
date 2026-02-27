@@ -1,11 +1,13 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { Mail, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 
 type EmailSettingsCardProps = {
@@ -17,11 +19,21 @@ type EmailSettingsCardProps = {
   emailFromAddress: string;
 };
 
-type EmailSettingsValues = {
-  apiKey: string;
-  fromName: string;
-  fromAddress: string;
-};
+const emailSettingsSchema = z.object({
+  apiKey: z.string().trim(),
+  fromName: z
+    .string()
+    .trim()
+    .min(1, "From name is required.")
+    .max(64, "From name must be 64 characters or less."),
+  fromAddress: z
+    .string()
+    .trim()
+    .min(1, "From address is required.")
+    .email("Enter a valid email address."),
+});
+
+type EmailSettingsValues = z.infer<typeof emailSettingsSchema>;
 
 export function EmailSettingsCard({
   projectSlug,
@@ -33,6 +45,7 @@ export function EmailSettingsCard({
 }: EmailSettingsCardProps) {
   const [hasSavedApiKey, setHasSavedApiKey] = useState(hasEmailApiKey);
   const { register, resetField, handleSubmit } = useForm<EmailSettingsValues>({
+    resolver: zodResolver(emailSettingsSchema),
     defaultValues: {
       apiKey: "",
       fromName: emailFromName,

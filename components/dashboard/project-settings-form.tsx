@@ -1,5 +1,6 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { AlertTriangle, Check, Info, Lock, Sparkles } from "lucide-react";
@@ -8,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
 import {
   deleteAllProjectPostsAction,
   deleteProjectAction,
@@ -73,19 +75,31 @@ type BillingStatusPayload = {
   endsAt?: string | null;
 };
 
-type GeneralFormValues = {
-  name: string;
-  description: string;
-};
+const generalFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Project name must be at least 2 characters.")
+    .max(80, "Project name must be 80 characters or less."),
+  description: z
+    .string()
+    .max(240, "Description must be 240 characters or less."),
+});
 
-type PublicCssFormValues = {
-  publicPageCustomCss: string;
-};
+const publicCssFormSchema = z.object({
+  publicPageCustomCss: z
+    .string()
+    .max(10000, "Public page CSS must be 10000 characters or less."),
+});
 
-type DangerFormValues = {
-  deletePostsConfirmation: string;
-  deleteProjectConfirmation: string;
-};
+const dangerFormSchema = z.object({
+  deletePostsConfirmation: z.string(),
+  deleteProjectConfirmation: z.string(),
+});
+
+type GeneralFormValues = z.infer<typeof generalFormSchema>;
+type PublicCssFormValues = z.infer<typeof publicCssFormSchema>;
+type DangerFormValues = z.infer<typeof dangerFormSchema>;
 
 export function ProjectSettingsForm({
   projectSlug,
@@ -99,17 +113,20 @@ export function ProjectSettingsForm({
   const [billingRenewsAt, setBillingRenewsAt] = useState(billing.renewsAt);
   const [billingEndsAt, setBillingEndsAt] = useState(billing.endsAt);
   const generalForm = useForm<GeneralFormValues>({
+    resolver: zodResolver(generalFormSchema),
     defaultValues: {
       name: defaultValues.name,
       description: defaultValues.description,
     },
   });
   const publicCssForm = useForm<PublicCssFormValues>({
+    resolver: zodResolver(publicCssFormSchema),
     defaultValues: {
       publicPageCustomCss: defaultValues.publicPageCustomCss,
     },
   });
   const dangerForm = useForm<DangerFormValues>({
+    resolver: zodResolver(dangerFormSchema),
     defaultValues: {
       deletePostsConfirmation: "",
       deleteProjectConfirmation: "",

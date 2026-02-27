@@ -1,5 +1,6 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import {
   Check,
@@ -15,6 +16,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
 import { widgetCssTemplates } from "@/components/dashboard/constants";
 import { CssTemplateDialog } from "@/components/dashboard/css-template-dialog";
 import { Button } from "@/components/ui/button";
@@ -44,6 +46,23 @@ type WidgetSettingsFormProps = {
 };
 
 type CopyState = "idle" | "copied" | "failed";
+
+const widgetConfigSchema = z.object({
+  mode: z.enum(["floating", "slot"]),
+  position: z.enum(["bottom-right", "bottom-left", "top-right", "top-left"]),
+  color: z
+    .string()
+    .trim()
+    .regex(/^#[0-9a-fA-F]{6}$/, "Color must be a valid hex value."),
+  text: z
+    .string()
+    .trim()
+    .min(1, "Button label is required.")
+    .max(32, "Button label must be 32 characters or less."),
+  customCss: z
+    .string()
+    .max(10000, "Custom CSS must be 10000 characters or less."),
+});
 
 const floatingPositions: Array<{ value: WidgetPosition; label: string }> = [
   { value: "bottom-right", label: "Bottom Right" },
@@ -266,6 +285,7 @@ export function WidgetSettingsForm({
   const [rssCopyState, setRssCopyState] = useState<CopyState>("idle");
   const { watch, setValue, getValues, reset, handleSubmit } =
     useForm<WidgetConfig>({
+      resolver: zodResolver(widgetConfigSchema),
       defaultValues,
     });
   const config = watch();

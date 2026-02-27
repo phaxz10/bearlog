@@ -2,6 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { type SubmitEvent, useRef } from "react";
+import { z } from "zod";
 
 type WaitlistSource = "hero" | "final_cta";
 
@@ -19,6 +20,10 @@ type WaitlistResponse = {
   success: boolean;
   message?: string;
 };
+
+const waitlistSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+});
 
 export function WaitlistForm({ source, className }: WaitlistFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -62,7 +67,12 @@ export function WaitlistForm({ source, className }: WaitlistFormProps) {
       return;
     }
 
-    waitlistMutation.mutate({ email: emailValue, source });
+    const parsed = waitlistSchema.safeParse({ email: emailValue });
+    if (!parsed.success) {
+      return;
+    }
+
+    waitlistMutation.mutate({ email: parsed.data.email, source });
   }
 
   return (

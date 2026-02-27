@@ -1,22 +1,41 @@
 "use server";
 
+import { z } from "zod";
 import type { CompleteOnboardingInput } from "@/app/onboarding/schema";
 import { requireUser } from "@/lib/auth/require-user";
 import { resolveUniqueProjectSlug } from "@/lib/projects/slug";
 
-type CreateFirstProjectInput = {
-  projectName: string;
-  projectSlug?: string;
-};
+const createFirstProjectSchema = z.object({
+  projectName: z
+    .string()
+    .trim()
+    .min(2, "Project name must be at least 2 characters.")
+    .max(80, "Project name must be 80 characters or less."),
+  projectSlug: z
+    .string()
+    .trim()
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Use lowercase letters, numbers, and dashes only.",
+    )
+    .optional(),
+});
+
+type CreateFirstProjectInput = z.infer<typeof createFirstProjectSchema>;
 
 export async function createFirstProjectAction(input: CreateFirstProjectInput) {
+  const parsed = createFirstProjectSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      error:
+        parsed.error.issues[0]?.message ??
+        "Something went wrong while creating your project. Please try again.",
+    };
+  }
+
   try {
     const { supabase, user } = await requireUser();
-
-    const projectName = input.projectName.trim();
-    if (!projectName) {
-      return { error: "Project name is required." };
-    }
+    const projectName = parsed.data.projectName;
 
     const { data: existingProject, error: existingProjectError } =
       await supabase
@@ -37,7 +56,7 @@ export async function createFirstProjectAction(input: CreateFirstProjectInput) {
 
     const uniqueSlug = await resolveUniqueProjectSlug(
       supabase,
-      input.projectSlug || projectName,
+      parsed.data.projectSlug || projectName,
       user.id,
     );
 

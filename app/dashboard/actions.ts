@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import {
   createPostActionSchema,
   updatePostActionSchema,
@@ -17,23 +18,39 @@ type MutatePostInput = {
   projectSlug: string;
 };
 
-type CreateProjectInput = {
-  name: string;
-  slug?: string;
-};
+const createProjectSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Project name must be at least 2 characters.")
+    .max(80, "Project name must be 80 characters or less."),
+  slug: z
+    .string()
+    .trim()
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Use lowercase letters, numbers, and dashes only.",
+    )
+    .optional(),
+});
+
+type CreateProjectInput = z.infer<typeof createProjectSchema>;
 
 export async function createProjectAction(input: CreateProjectInput) {
+  const parsed = createProjectSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Could not create project.",
+    };
+  }
+
   try {
     const { user, supabase } = await requireUser();
-    const projectName = input.name.trim();
-
-    if (!projectName) {
-      return { error: "Project name is required." };
-    }
+    const projectName = parsed.data.name;
 
     const uniqueSlug = await resolveUniqueProjectSlug(
       supabase,
-      input.slug || projectName,
+      parsed.data.slug || projectName,
       user.id,
     );
 

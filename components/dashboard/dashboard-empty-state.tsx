@@ -1,23 +1,39 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
 import { createProjectAction } from "@/app/dashboard/actions";
 import { toProjectSlug } from "@/lib/projects/slug";
 
-type CreateProjectValues = {
-  projectName: string;
-  projectSlug: string;
-};
+const createProjectSchema = z.object({
+  projectName: z
+    .string()
+    .trim()
+    .min(2, "Project name must be at least 2 characters.")
+    .max(80, "Project name must be 80 characters or less."),
+  projectSlug: z
+    .string()
+    .trim()
+    .min(1, "Project slug is required.")
+    .regex(
+      /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+      "Use lowercase letters, numbers, and dashes only.",
+    ),
+});
+
+type CreateProjectValues = z.infer<typeof createProjectSchema>;
 
 export function DashboardEmptyState() {
   const router = useRouter();
   const [isSlugCustom, setIsSlugCustom] = useState(false);
   const { register, watch, setValue, handleSubmit } =
     useForm<CreateProjectValues>({
+      resolver: zodResolver(createProjectSchema),
       defaultValues: {
         projectName: "",
         projectSlug: "",
