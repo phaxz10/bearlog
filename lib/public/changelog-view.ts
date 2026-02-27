@@ -9,11 +9,19 @@ import type {
 const missingProjectMetadata: Metadata = {
   title: "Changelog not found",
   description: "The requested changelog page does not exist.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 const missingPostMetadata: Metadata = {
   title: "Changelog post not found",
   description: "The requested changelog post does not exist.",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export function getMissingProjectMetadata() {
@@ -46,6 +54,10 @@ export function getProjectChangelogMetadata(project: PublicProject): Metadata {
       title: `${project.name} Changelog`,
       description,
     },
+    robots: {
+      index: true,
+      follow: true,
+    },
   };
 }
 
@@ -67,6 +79,10 @@ export function getPostChangelogMetadata(
       title: `${post.title} | ${project.name} Changelog`,
       description,
       url: `/u/${project.slug}/posts/${post.id}`,
+    },
+    robots: {
+      index: true,
+      follow: true,
     },
   };
 }

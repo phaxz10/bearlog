@@ -20,6 +20,8 @@ import {
 } from "@/lib/public/changelog-view";
 import { sanitizeCustomCss } from "@/lib/security/sanitize-custom-css";
 
+export const revalidate = 600;
+
 type PublicProjectPageProps = {
   params: Promise<unknown>;
   searchParams: Promise<unknown>;
