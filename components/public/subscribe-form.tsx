@@ -1,8 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { z } from "zod";
 
 type SubscribeState = "idle" | "loading" | "success" | "error";
+
+const subscribeSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+});
 
 export function SubscribeForm({ projectSlug }: { projectSlug: string }) {
   const [email, setEmail] = useState("");
@@ -11,6 +16,14 @@ export function SubscribeForm({ projectSlug }: { projectSlug: string }) {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    const parsed = subscribeSchema.safeParse({ email });
+    if (!parsed.success) {
+      setState("error");
+      setMessage(parsed.error.issues[0]?.message ?? "Invalid email address.");
+      return;
+    }
+
     setState("loading");
     setMessage("");
 
@@ -20,7 +33,7 @@ export function SubscribeForm({ projectSlug }: { projectSlug: string }) {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: parsed.data.email }),
       });
 
       const payload = (await response.json().catch(() => null)) as {
@@ -48,26 +61,31 @@ export function SubscribeForm({ projectSlug }: { projectSlug: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
-      <input
-        type="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        required
-        placeholder="your@email.com"
-        disabled={state === "loading"}
-        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition focus:border-bear sm:flex-1"
-      />
-      <button
-        type="submit"
-        disabled={state === "loading"}
-        className="inline-flex items-center justify-center rounded-xl bg-bear px-4 py-2 text-sm font-semibold text-white transition hover:bg-bear-dark disabled:opacity-60"
+    <div className="flex flex-col items-start gap-2">
+      <form
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-2 sm:flex-row w-full"
       >
-        {state === "loading" ? "Sending..." : "Notify me"}
-      </button>
+        <input
+          type="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+          placeholder="your@email.com"
+          disabled={state === "loading"}
+          className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground outline-none transition focus:border-bear sm:flex-1"
+        />
+        <button
+          type="submit"
+          disabled={state === "loading"}
+          className="inline-flex items-center justify-center rounded-xl bg-bear px-4 py-2 text-sm font-semibold text-white transition hover:bg-bear-dark disabled:opacity-60"
+        >
+          {state === "loading" ? "Sending..." : "Notify me"}
+        </button>
+      </form>
       {state === "error" ? (
         <p className="w-full text-xs text-destructive">{message}</p>
       ) : null}
-    </form>
+    </div>
   );
 }
