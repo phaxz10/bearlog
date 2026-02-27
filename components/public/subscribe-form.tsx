@@ -64,7 +64,7 @@ export function SubscribeForm({ projectSlug }: { projectSlug: string }) {
     <div className="flex flex-col items-start gap-2">
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-2 sm:flex-row w-full"
+        className="flex w-full flex-col gap-2 sm:flex-row"
       >
         <input
           type="email"
