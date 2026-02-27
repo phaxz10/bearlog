@@ -504,7 +504,7 @@ export default function Home() {
           </div>
           <div className="mt-8 flex flex-col gap-2 border-t border-border pt-4 text-xs sm:flex-row sm:items-center sm:justify-between">
             <p>© {new Date().getFullYear()} BearLog. All rights reserved.</p>
-            <p>Built with ❤ by an indie developer.</p>
+            <p>Built with ❤</p>
           </div>
         </footer>
       </div>
