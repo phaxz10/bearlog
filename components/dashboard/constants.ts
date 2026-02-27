@@ -34,7 +34,7 @@ html.dark {
 
 #bearlog-widget-button {
   background: linear-gradient(135deg, var(--bl-neon-cyan), var(--bl-neon-pink));
-  color: #03111a;
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 8px 24px rgba(0, 212, 255, 0.32), 0 0 24px rgba(255, 43, 214, 0.34);
 }
@@ -143,7 +143,7 @@ html.dark .bearlog-widget-footer {
     palette: ["#ff8a00", "#ff3d5a", "#1b1020", "#ffd2a3"],
     css: `#bearlog-widget-button {
   background: linear-gradient(135deg, #ff8a00, #ff3d5a);
-  color: #1b1020;
+  color: #ffffff;
   border: none;
   box-shadow: 0 10px 28px rgba(255, 61, 90, 0.35);
 }
