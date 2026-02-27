@@ -374,9 +374,9 @@ export function PostsList({
                   </div>
                 </div>
 
-                <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+                {/* TODO: implement this when feature is ready <div className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
                   Views: {post.view_count ?? 0}
-                </div>
+                </div> */}
               </article>
             );
           })}
