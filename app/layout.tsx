@@ -119,6 +119,15 @@ export default async function RootLayout({
           src="https://app.lemonsqueezy.com/js/lemon.js"
           strategy="afterInteractive"
         />
+        <script
+          src="https://www.bearlog.app/widget.js"
+          data-project="bearlog"
+          data-mode="floating"
+          data-position="bottom-right"
+          data-color="#8b5e3c"
+          data-text="What's New"
+          defer
+        ></script>
       </body>
     </html>
   );
