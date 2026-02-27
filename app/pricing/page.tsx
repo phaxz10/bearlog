@@ -22,7 +22,7 @@ const planCards = [
     cadence: "No card required",
     description:
       "For indie makers and small teams who want a clean changelog without another monthly bill.",
-    cta: "Join free waitlist",
+    cta: "Join waitlist",
     featured: false,
     bullets: [
       "Unlimited changelog posts",
@@ -38,7 +38,7 @@ const planCards = [
     cadence: "per month",
     description:
       "For teams that want full visual control and email notifications through their own sender stack.",
-    cta: "Join Pro waitlist",
+    cta: "Join waitlist",
     featured: true,
     bullets: [
       "Everything in Free",
