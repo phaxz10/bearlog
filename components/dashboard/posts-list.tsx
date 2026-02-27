@@ -4,12 +4,13 @@ import { useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import {
   deletePostAction,
   togglePostStatusAction,
 } from "@/app/dashboard/actions";
+import { PostsCardsLoadingSkeleton } from "@/components/dashboard/loading-skeletons";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -96,6 +97,7 @@ export function PostsList({
     defaultValue: "all",
     allowedValues: categoryFilterValues,
   });
+  const [isFilterPending, startFilterTransition] = useTransition();
   const [activePostId, setActivePostId] = useState<string | null>(null);
 
   const togglePostStatusMutation = useMutation({
@@ -239,7 +241,12 @@ export function PostsList({
               type="button"
               variant={isActive ? "default" : "outline"}
               size="sm"
-              onClick={() => setActiveFilter(filter.value)}
+              onClick={() => {
+                startFilterTransition(() => {
+                  setActiveFilter(filter.value);
+                });
+              }}
+              disabled={isFilterPending}
               className="rounded-full"
             >
               {filter.label}
@@ -247,6 +254,10 @@ export function PostsList({
           );
         })}
       </div>
+
+      {isFilterPending && hasPosts ? (
+        <PostsCardsLoadingSkeleton count={4} />
+      ) : null}
 
       {!hasPosts ? (
         <div className="rounded-2xl border border-dashed border-border-strong bg-surface p-8 text-center">
@@ -262,13 +273,13 @@ export function PostsList({
         </div>
       ) : null}
 
-      {hasPosts && filteredPosts.length === 0 ? (
+      {hasPosts && filteredPosts.length === 0 && !isFilterPending ? (
         <div className="rounded-2xl border border-border bg-surface p-8 text-center text-sm text-muted-foreground">
           No posts in this category yet.
         </div>
       ) : null}
 
-      {filteredPosts.length > 0 ? (
+      {filteredPosts.length > 0 && !isFilterPending ? (
         <div className="grid gap-3">
           {filteredPosts.map((post) => {
             const category = post.category ?? "other";
