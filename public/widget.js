@@ -133,7 +133,7 @@
       return;
     }
 
-    writeLastViewedAtMs(Date.now());
+    writeLastViewedAtMs(Math.max(Date.now(), latestPublishedAtMs));
     refreshUnreadIndicator();
   }
 
