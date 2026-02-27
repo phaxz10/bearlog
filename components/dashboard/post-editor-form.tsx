@@ -312,7 +312,10 @@ export function PostEditorForm({
         </div>
       </header>
 
-      <div className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6">
+      <form
+        className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-6"
+        onSubmit={submitEditor("published")}
+      >
         <label className="block space-y-2">
           <span className="text-sm font-semibold text-foreground">Title</span>
           <input
@@ -432,27 +435,21 @@ export function PostEditorForm({
             <p className="text-sm text-danger">{errors.body.message}</p>
           ) : null}
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={submitEditor("draft")}
-          disabled={isPending}
-          className="rounded-full"
-        >
-          {isPending ? "Saving..." : "Save draft"}
-        </Button>
-        <Button
-          type="button"
-          onClick={submitEditor("published")}
-          disabled={isPending}
-          className="rounded-full"
-        >
-          {isPending ? "Publishing..." : "Publish"}
-        </Button>
-      </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={submitEditor("draft")}
+            disabled={isPending}
+            className="rounded-full"
+          >
+            {isPending ? "Saving..." : "Save draft"}
+          </Button>
+          <Button type="submit" disabled={isPending} className="rounded-full">
+            {isPending ? "Publishing..." : "Publish"}
+          </Button>
+        </div>
+      </form>
     </section>
   );
 }

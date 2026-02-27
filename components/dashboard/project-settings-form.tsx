@@ -3,8 +3,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { AlertTriangle, Check, Info, Lock, Sparkles } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
   deleteAllProjectPostsAction,
@@ -16,10 +18,12 @@ import { publicPageCssTemplates } from "@/components/dashboard/constants";
 import { CssTemplateDialog } from "@/components/dashboard/css-template-dialog";
 import { EmailSettingsCard } from "@/components/dashboard/email-settings-card";
 import { Button } from "@/components/ui/button";
-import dynamic from "next/dynamic";
 
 const CssCodeEditor = dynamic(
-  () => import("@/components/dashboard/css-code-editor").then((mod) => mod.CssCodeEditor),
+  () =>
+    import("@/components/dashboard/css-code-editor").then(
+      (mod) => mod.CssCodeEditor,
+    ),
   { ssr: false },
 );
 
@@ -69,6 +73,20 @@ type BillingStatusPayload = {
   endsAt?: string | null;
 };
 
+type GeneralFormValues = {
+  name: string;
+  description: string;
+};
+
+type PublicCssFormValues = {
+  publicPageCustomCss: string;
+};
+
+type DangerFormValues = {
+  deletePostsConfirmation: string;
+  deleteProjectConfirmation: string;
+};
+
 export function ProjectSettingsForm({
   projectSlug,
   isPro,
@@ -80,21 +98,30 @@ export function ProjectSettingsForm({
   const [billingStatus, setBillingStatus] = useState(billing.status);
   const [billingRenewsAt, setBillingRenewsAt] = useState(billing.renewsAt);
   const [billingEndsAt, setBillingEndsAt] = useState(billing.endsAt);
-  const [name, setName] = useState(defaultValues.name);
-  const [description, setDescription] = useState(defaultValues.description);
-  const [publicPageCustomCss, setPublicPageCustomCss] = useState(
-    defaultValues.publicPageCustomCss,
-  );
-  const [deletePostsConfirmation, setDeletePostsConfirmation] = useState("");
-  const [deleteProjectConfirmation, setDeleteProjectConfirmation] =
-    useState("");
+  const generalForm = useForm<GeneralFormValues>({
+    defaultValues: {
+      name: defaultValues.name,
+      description: defaultValues.description,
+    },
+  });
+  const publicCssForm = useForm<PublicCssFormValues>({
+    defaultValues: {
+      publicPageCustomCss: defaultValues.publicPageCustomCss,
+    },
+  });
+  const dangerForm = useForm<DangerFormValues>({
+    defaultValues: {
+      deletePostsConfirmation: "",
+      deleteProjectConfirmation: "",
+    },
+  });
 
   const saveGeneralMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (values: GeneralFormValues) =>
       updateProjectGeneralAction({
         projectSlug,
-        name,
-        description,
+        name: values.name,
+        description: values.description,
       }),
     onSuccess: (result) => {
       if (result.error) {
@@ -107,10 +134,10 @@ export function ProjectSettingsForm({
   });
 
   const savePublicCssMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (values: PublicCssFormValues) =>
       updateProjectPublicPageCssAction({
         projectSlug,
-        publicPageCustomCss,
+        publicPageCustomCss: values.publicPageCustomCss,
       }),
     onSuccess: (result) => {
       if (result.error) {
@@ -196,10 +223,10 @@ export function ProjectSettingsForm({
   });
 
   const deleteAllPostsMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (values: DangerFormValues) =>
       deleteAllProjectPostsAction({
         projectSlug,
-        confirmation: deletePostsConfirmation,
+        confirmation: values.deletePostsConfirmation,
       }),
     onSuccess: (result) => {
       if (result.error) {
@@ -207,17 +234,17 @@ export function ProjectSettingsForm({
         return;
       }
 
-      setDeletePostsConfirmation("");
+      dangerForm.setValue("deletePostsConfirmation", "");
       toast.success("All posts deleted.");
       router.refresh();
     },
   });
 
   const deleteProjectMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (values: DangerFormValues) =>
       deleteProjectAction({
         projectSlug,
-        confirmation: deleteProjectConfirmation,
+        confirmation: values.deleteProjectConfirmation,
       }),
     onSuccess: (result) => {
       if (result.error) {
@@ -314,24 +341,20 @@ export function ProjectSettingsForm({
     }
   }, [billingStatusQuery.data, isProNow, projectSlug, router]);
 
-  const handleSaveGeneral = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const handleSaveGeneral = generalForm.handleSubmit((values) => {
+    saveGeneralMutation.mutate(values);
+  });
 
-    saveGeneralMutation.mutate();
-  };
-
-  const handleSavePublicPageCss = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    savePublicCssMutation.mutate();
-  };
+  const handleSavePublicPageCss = publicCssForm.handleSubmit((values) => {
+    savePublicCssMutation.mutate(values);
+  });
 
   const handlePublicCssSaveShortcut = () => {
     if (!isProNow || isCssPending) {
       return;
     }
 
-    savePublicCssMutation.mutate();
+    savePublicCssMutation.mutate(publicCssForm.getValues());
   };
 
   const handleManageSubscription = () => {
@@ -347,7 +370,7 @@ export function ProjectSettingsForm({
       return;
     }
 
-    deleteAllPostsMutation.mutate();
+    deleteAllPostsMutation.mutate(dangerForm.getValues());
   };
 
   const handleDeleteProject = () => {
@@ -355,7 +378,7 @@ export function ProjectSettingsForm({
       return;
     }
 
-    deleteProjectMutation.mutate();
+    deleteProjectMutation.mutate(dangerForm.getValues());
   };
 
   const formattedRenewalDate = billingRenewsAt
@@ -364,6 +387,12 @@ export function ProjectSettingsForm({
   const formattedEndDate = billingEndsAt
     ? format(new Date(billingEndsAt), "PPP")
     : null;
+  const publicPageCustomCss = publicCssForm.watch("publicPageCustomCss");
+  const deletePostsConfirmation = dangerForm.watch("deletePostsConfirmation");
+  const deleteProjectConfirmation = dangerForm.watch(
+    "deleteProjectConfirmation",
+  );
+  const currentProjectName = generalForm.watch("name");
   const canDeleteAllPosts = deletePostsConfirmation === "DELETE ALL POSTS";
   const canDeleteProject = deleteProjectConfirmation === projectSlug;
 
@@ -388,8 +417,7 @@ export function ProjectSettingsForm({
             Project name
           </span>
           <input
-            value={name}
-            onChange={(event) => setName(event.target.value)}
+            {...generalForm.register("name", { required: true })}
             maxLength={80}
             className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-bear"
           />
@@ -400,8 +428,7 @@ export function ProjectSettingsForm({
             Description
           </span>
           <textarea
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            {...generalForm.register("description")}
             rows={4}
             maxLength={240}
             placeholder="Optional short description shown on public changelog pages."
@@ -435,7 +462,11 @@ export function ProjectSettingsForm({
               title="Public page CSS templates"
               description="Choose a theme and inject the full stylesheet into your editor."
               templates={publicPageCssTemplates}
-              onSelect={(template) => setPublicPageCustomCss(template.css)}
+              onSelect={(template) =>
+                publicCssForm.setValue("publicPageCustomCss", template.css, {
+                  shouldDirty: true,
+                })
+              }
               disabled={!isProNow}
             />
             <span className="rounded-full border border-border bg-background px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
@@ -482,7 +513,11 @@ export function ProjectSettingsForm({
 
             <CssCodeEditor
               value={publicPageCustomCss}
-              onChange={setPublicPageCustomCss}
+              onChange={(value) =>
+                publicCssForm.setValue("publicPageCustomCss", value, {
+                  shouldDirty: true,
+                })
+              }
               onSaveShortcut={handlePublicCssSaveShortcut}
               minHeight={220}
               placeholder={
@@ -656,7 +691,7 @@ export function ProjectSettingsForm({
 
       <EmailSettingsCard
         projectSlug={projectSlug}
-        projectName={defaultValues.name}
+        projectName={currentProjectName}
         isPro={isProNow}
         hasEmailApiKey={defaultValues.hasEmailApiKey}
         emailFromName={defaultValues.emailFromName}
@@ -693,10 +728,7 @@ export function ProjectSettingsForm({
                 Type DELETE ALL POSTS to confirm
               </span>
               <input
-                value={deletePostsConfirmation}
-                onChange={(event) =>
-                  setDeletePostsConfirmation(event.target.value)
-                }
+                {...dangerForm.register("deletePostsConfirmation")}
                 spellCheck={false}
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm text-foreground"
               />
@@ -730,10 +762,7 @@ export function ProjectSettingsForm({
                 <span className="lowercase">({projectSlug})</span> to confirm
               </span>
               <input
-                value={deleteProjectConfirmation}
-                onChange={(event) =>
-                  setDeleteProjectConfirmation(event.target.value)
-                }
+                {...dangerForm.register("deleteProjectConfirmation")}
                 spellCheck={false}
                 className="w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-sm text-foreground"
               />

@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Mail, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
@@ -16,6 +17,12 @@ type EmailSettingsCardProps = {
   emailFromAddress: string;
 };
 
+type EmailSettingsValues = {
+  apiKey: string;
+  fromName: string;
+  fromAddress: string;
+};
+
 export function EmailSettingsCard({
   projectSlug,
   projectName,
@@ -24,13 +31,17 @@ export function EmailSettingsCard({
   emailFromName,
   emailFromAddress,
 }: EmailSettingsCardProps) {
-  const [apiKey, setApiKey] = useState("");
-  const [fromName, setFromName] = useState(emailFromName);
-  const [fromAddress, setFromAddress] = useState(emailFromAddress);
   const [hasSavedApiKey, setHasSavedApiKey] = useState(hasEmailApiKey);
+  const { register, resetField, handleSubmit } = useForm<EmailSettingsValues>({
+    defaultValues: {
+      apiKey: "",
+      fromName: emailFromName,
+      fromAddress: emailFromAddress,
+    },
+  });
 
   const saveMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (values: EmailSettingsValues) => {
       const response = await fetch(
         `/api/projects/${projectSlug}/email/settings`,
         {
@@ -39,9 +50,9 @@ export function EmailSettingsCard({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            apiKey: apiKey.trim() || "KEEP_EXISTING",
-            fromName,
-            fromAddress,
+            apiKey: values.apiKey.trim() || "KEEP_EXISTING",
+            fromName: values.fromName,
+            fromAddress: values.fromAddress,
           }),
         },
       );
@@ -55,7 +66,7 @@ export function EmailSettingsCard({
       }
     },
     onSuccess: () => {
-      setApiKey("");
+      resetField("apiKey");
       setHasSavedApiKey(true);
       toast.success("Email settings saved.");
     },
@@ -117,7 +128,10 @@ export function EmailSettingsCard({
           </Button>
         </div>
       ) : (
-        <>
+        <form
+          className="space-y-4"
+          onSubmit={handleSubmit((values) => saveMutation.mutate(values))}
+        >
           <div className="rounded-xl border border-border bg-background p-4 text-sm">
             <p className="font-semibold text-foreground">
               Bring your own Resend account
@@ -134,8 +148,7 @@ export function EmailSettingsCard({
             </span>
             <input
               type="password"
-              value={apiKey}
-              onChange={(event) => setApiKey(event.target.value)}
+              {...register("apiKey")}
               placeholder={
                 hasSavedApiKey
                   ? "re_******** (configured)"
@@ -151,9 +164,8 @@ export function EmailSettingsCard({
             </span>
             <input
               type="text"
-              value={fromName}
+              {...register("fromName")}
               maxLength={64}
-              onChange={(event) => setFromName(event.target.value)}
               placeholder={`${projectName} Updates`}
               className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
             />
@@ -165,8 +177,7 @@ export function EmailSettingsCard({
             </span>
             <input
               type="email"
-              value={fromAddress}
-              onChange={(event) => setFromAddress(event.target.value)}
+              {...register("fromAddress")}
               placeholder="updates@your-domain.com"
               className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
             />
@@ -174,8 +185,7 @@ export function EmailSettingsCard({
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
-              type="button"
-              onClick={() => saveMutation.mutate()}
+              type="submit"
               disabled={saveMutation.isPending}
               className="rounded-full"
             >
@@ -191,7 +201,7 @@ export function EmailSettingsCard({
               {testMutation.isPending ? "Sending..." : "Send test email"}
             </Button>
           </div>
-        </>
+        </form>
       )}
     </section>
   );

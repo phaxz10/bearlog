@@ -10,8 +10,10 @@ import {
   Lock,
   Zap,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { widgetCssTemplates } from "@/components/dashboard/constants";
 import { CssTemplateDialog } from "@/components/dashboard/css-template-dialog";
@@ -25,10 +27,12 @@ import {
   type WidgetMode,
   type WidgetPosition,
 } from "@/lib/widget";
-import dynamic from "next/dynamic";
 
 const CssCodeEditor = dynamic(
-  () => import("@/components/dashboard/css-code-editor").then((mod) => mod.CssCodeEditor),
+  () =>
+    import("@/components/dashboard/css-code-editor").then(
+      (mod) => mod.CssCodeEditor,
+    ),
   { ssr: false },
 );
 
@@ -253,7 +257,6 @@ export function WidgetSettingsForm({
   defaultPublicBase,
   defaultValues,
 }: WidgetSettingsFormProps) {
-  const [config, setConfig] = useState<WidgetConfig>(defaultValues);
   const [savedConfig, setSavedConfig] = useState<WidgetConfig>(defaultValues);
   const [origin, setOrigin] = useState("https://bearlog.app");
   const [saveState, setSaveState] = useState<
@@ -261,6 +264,11 @@ export function WidgetSettingsForm({
   >("idle");
   const [previewSrcdoc, setPreviewSrcdoc] = useState("");
   const [rssCopyState, setRssCopyState] = useState<CopyState>("idle");
+  const { watch, setValue, getValues, reset, handleSubmit } =
+    useForm<WidgetConfig>({
+      defaultValues,
+    });
+  const config = watch();
 
   const saveWidgetMutation = useMutation({
     mutationFn: async (nextConfig: WidgetConfig) => {
@@ -329,15 +337,15 @@ export function WidgetSettingsForm({
     key: K,
     value: WidgetConfig[K],
   ) => {
-    setConfig((prev) => ({ ...prev, [key]: value }));
+    setValue(key as never, value as never, { shouldDirty: true });
     if (saveState !== "idle") {
       setSaveState("idle");
     }
   };
 
-  const save = async () => {
-    saveWidgetMutation.mutate(config);
-  };
+  const save = handleSubmit((values) => {
+    saveWidgetMutation.mutate(values);
+  });
 
   const copyRssFeedUrl = async () => {
     try {
@@ -351,18 +359,20 @@ export function WidgetSettingsForm({
   };
 
   const handleCustomCssSaveShortcut = () => {
-    console.log('CALLED')
     if (!hasChanges || saveWidgetMutation.isPending) {
-      console.log('SKIP')
-      console.log({ hasChanges, isPending: saveWidgetMutation.isPending })
       return;
     }
 
-    void save();
+    saveWidgetMutation.mutate(getValues());
   };
 
+  useEffect(() => {
+    reset(defaultValues);
+    setSavedConfig(defaultValues);
+  }, [defaultValues, reset]);
+
   return (
-    <section className="space-y-7 pb-20">
+    <form onSubmit={save} className="space-y-7 pb-20">
       <header className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-serif text-3xl text-foreground">
@@ -674,8 +684,7 @@ export function WidgetSettingsForm({
               You have unsaved changes
             </p>
             <Button
-              type="button"
-              onClick={save}
+              type="submit"
               disabled={saveWidgetMutation.isPending}
               className="rounded-full"
             >
@@ -684,6 +693,6 @@ export function WidgetSettingsForm({
           </div>
         </div>
       ) : null}
-    </section>
+    </form>
   );
 }

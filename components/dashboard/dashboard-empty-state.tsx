@@ -3,15 +3,29 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { createProjectAction } from "@/app/dashboard/actions";
 import { toProjectSlug } from "@/lib/projects/slug";
 
+type CreateProjectValues = {
+  projectName: string;
+  projectSlug: string;
+};
+
 export function DashboardEmptyState() {
   const router = useRouter();
-  const [projectName, setProjectName] = useState("");
-  const [projectSlug, setProjectSlug] = useState("");
   const [isSlugCustom, setIsSlugCustom] = useState(false);
+  const { register, watch, setValue, handleSubmit } =
+    useForm<CreateProjectValues>({
+      defaultValues: {
+        projectName: "",
+        projectSlug: "",
+      },
+    });
+
+  const projectName = watch("projectName");
+  const projectSlug = watch("projectSlug");
 
   const createProjectMutation = useMutation({
     mutationFn: createProjectAction,
@@ -30,18 +44,18 @@ export function DashboardEmptyState() {
 
   useEffect(() => {
     if (!isSlugCustom) {
-      setProjectSlug(toProjectSlug(projectName));
+      setValue("projectSlug", toProjectSlug(projectName), {
+        shouldDirty: true,
+      });
     }
-  }, [projectName, isSlugCustom]);
+  }, [projectName, isSlugCustom, setValue]);
 
-  const handleCreate = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
+  const handleCreate = handleSubmit((values) => {
     createProjectMutation.mutate({
-      name: projectName,
-      slug: projectSlug,
+      name: values.projectName,
+      slug: values.projectSlug,
     });
-  };
+  });
 
   return (
     <main className="landing-shell min-h-screen px-4 py-10 sm:px-6 sm:py-14">
@@ -63,8 +77,7 @@ export function DashboardEmptyState() {
               Project name
             </span>
             <input
-              value={projectName}
-              onChange={(event) => setProjectName(event.target.value)}
+              {...register("projectName", { required: true })}
               placeholder="My App"
               className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none transition focus:border-bear"
             />
@@ -75,9 +88,12 @@ export function DashboardEmptyState() {
               Project slug
             </span>
             <input
+              {...register("projectSlug", { required: true })}
               value={projectSlug}
               onChange={(event) => {
-                setProjectSlug(toProjectSlug(event.target.value));
+                setValue("projectSlug", toProjectSlug(event.target.value), {
+                  shouldDirty: true,
+                });
                 setIsSlugCustom(true);
               }}
               placeholder="my-app"

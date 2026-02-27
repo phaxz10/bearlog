@@ -3,8 +3,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import type { FormEvent } from "react";
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { createProjectAction } from "@/app/dashboard/actions";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,11 @@ type ProjectSwitcherProps = {
   activeSlug: string;
 };
 
+type CreateProjectValues = {
+  projectName: string;
+  projectSlug: string;
+};
+
 const CREATE_PROJECT_VALUE = "__create_project__";
 
 export function ProjectSwitcher({
@@ -42,9 +47,23 @@ export function ProjectSwitcher({
 }: ProjectSwitcherProps) {
   const router = useRouter();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [projectName, setProjectName] = useState("");
-  const [projectSlug, setProjectSlug] = useState("");
   const [isSlugCustom, setIsSlugCustom] = useState(false);
+  const {
+    register,
+    watch,
+    setValue,
+    reset,
+    handleSubmit,
+    formState: { isSubmitting },
+  } = useForm<CreateProjectValues>({
+    defaultValues: {
+      projectName: "",
+      projectSlug: "",
+    },
+  });
+
+  const projectName = watch("projectName");
+  const projectSlug = watch("projectSlug");
 
   const createProjectMutation = useMutation({
     mutationFn: createProjectAction,
@@ -65,24 +84,23 @@ export function ProjectSwitcher({
 
   useEffect(() => {
     if (!isSlugCustom) {
-      setProjectSlug(toProjectSlug(projectName));
+      setValue("projectSlug", toProjectSlug(projectName), {
+        shouldDirty: true,
+      });
     }
-  }, [projectName, isSlugCustom]);
+  }, [projectName, isSlugCustom, setValue]);
 
   const resetDialogState = () => {
-    setProjectName("");
-    setProjectSlug("");
+    reset();
     setIsSlugCustom(false);
   };
 
-  const handleCreateProject = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
+  const handleCreateProject = handleSubmit((values) => {
     createProjectMutation.mutate({
-      name: projectName,
-      slug: projectSlug,
+      name: values.projectName,
+      slug: values.projectSlug,
     });
-  };
+  });
 
   return (
     <>
@@ -109,8 +127,7 @@ export function ProjectSwitcher({
               <Label htmlFor="new-project-name">Project name</Label>
               <Input
                 id="new-project-name"
-                value={projectName}
-                onChange={(event) => setProjectName(event.target.value)}
+                {...register("projectName", { required: true })}
                 placeholder="My App"
                 autoFocus
               />
@@ -120,9 +137,12 @@ export function ProjectSwitcher({
               <Label htmlFor="new-project-slug">Project slug</Label>
               <Input
                 id="new-project-slug"
+                {...register("projectSlug", { required: true })}
                 value={projectSlug}
                 onChange={(event) => {
-                  setProjectSlug(toProjectSlug(event.target.value));
+                  setValue("projectSlug", toProjectSlug(event.target.value), {
+                    shouldDirty: true,
+                  });
                   setIsSlugCustom(true);
                 }}
                 placeholder="my-app"
@@ -140,8 +160,11 @@ export function ProjectSwitcher({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={createProjectMutation.isPending}>
-                {createProjectMutation.isPending
+              <Button
+                type="submit"
+                disabled={createProjectMutation.isPending || isSubmitting}
+              >
+                {createProjectMutation.isPending || isSubmitting
                   ? "Creating..."
                   : "Create project"}
               </Button>
