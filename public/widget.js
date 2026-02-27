@@ -34,6 +34,7 @@
   let isOpen = false;
   let isLoaded = false;
   let latestPublishedAtMs = 0;
+  let resizeFrameRequested = false;
 
   const config = {
     position: script.getAttribute("data-position") || "bottom-right",
@@ -604,6 +605,20 @@
     modal.style.bottom = bottom;
   }
 
+  function schedulePositionModal() {
+    if (resizeFrameRequested) {
+      return;
+    }
+
+    resizeFrameRequested = true;
+    window.requestAnimationFrame(() => {
+      resizeFrameRequested = false;
+      if (isOpen) {
+        positionModal();
+      }
+    });
+  }
+
   button.addEventListener("click", () => {
     isOpen = !isOpen;
     modal.classList.toggle("open", isOpen);
@@ -645,7 +660,7 @@
   if (config.mode === "slot") {
     window.addEventListener("resize", () => {
       if (isOpen) {
-        positionModal();
+        schedulePositionModal();
       }
     });
   }
