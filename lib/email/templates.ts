@@ -3,6 +3,30 @@ type TemplateResult = {
   html: string;
 };
 
+function withEmailImageStyles(html: string) {
+  if (!html) {
+    return "";
+  }
+
+  const imageRules =
+    "max-width:100% !important;height:auto !important;max-height:320px !important;object-fit:contain;display:block;margin:12px auto;";
+
+  return html.replace(/<img\b([^>]*)>/gi, (match, attrs) => {
+    const styleMatch = attrs.match(/\sstyle=(['"])(.*?)\1/i);
+
+    if (!styleMatch) {
+      return `<img${attrs} style="${imageRules}">`;
+    }
+
+    const quote = styleMatch[1];
+    const existing = styleMatch[2].trim();
+    const separator = existing.length > 0 && !existing.endsWith(";") ? ";" : "";
+    const merged = `${existing}${separator}${imageRules}`;
+
+    return match.replace(styleMatch[0], ` style=${quote}${merged}${quote}`);
+  });
+}
+
 export function confirmationEmail(input: {
   projectName: string;
   confirmUrl: string;
@@ -66,6 +90,7 @@ export function notificationEmail(input: {
   const postHtml = input.posts
     .map((post) => {
       const category = categoryColors[post.category] ?? categoryColors.other;
+      const bodyHtml = withEmailImageStyles(post.bodyHtml);
       return `<div style="margin-bottom:28px;padding-bottom:28px;border-bottom:1px solid #f1f5f9;">
   <span style="display:inline-block;margin-bottom:10px;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;text-transform:capitalize;background:${category.bg};color:${category.color};">
     ${post.category}
@@ -74,7 +99,7 @@ export function notificationEmail(input: {
     ${post.title}
   </h2>
   <p style="margin:0 0 12px;font-size:12px;color:#94a3b8;">${post.date}</p>
-  <div style="font-size:14px;color:#374151;line-height:1.7;">${post.bodyHtml}</div>
+  <div style="font-size:14px;color:#374151;line-height:1.7;">${bodyHtml}</div>
 </div>`;
     })
     .join("");
