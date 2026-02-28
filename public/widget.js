@@ -573,6 +573,7 @@
       latestPublishedAtMs = computeLatestPublishedAtMs(payload.posts || []);
       refreshUnreadIndicator();
       if (isOpen) {
+        positionModal();
         markAsViewed();
       }
       isLoaded = true;
