@@ -54,6 +54,7 @@ html.dark {
 .bearlog-widget-date,
 .bearlog-widget-footer { color: var(--bl-muted); }
 .bearlog-widget-see-all a { color: var(--bl-neon-cyan); }
+.bearlog-widget-body a { color: var(--bl-neon-cyan); }
 .bearlog-widget-body h1,
 .bearlog-widget-body h2,
 .bearlog-widget-body h3,
@@ -61,6 +62,12 @@ html.dark {
 .bearlog-widget-body h5,
 .bearlog-widget-body h6,
 .bearlog-widget-body strong { color: var(--bl-text); }
+.bearlog-widget-body h1 a,
+.bearlog-widget-body h2 a,
+.bearlog-widget-body h3 a,
+.bearlog-widget-body h4 a,
+.bearlog-widget-body h5 a,
+.bearlog-widget-body h6 a { color: var(--bl-text); text-decoration-color: currentColor; }
 .bearlog-widget-body ul,
 .bearlog-widget-body ol,
 .bearlog-widget-body blockquote { color: var(--bl-muted); }
@@ -97,6 +104,7 @@ html.dark {
 .bearlog-widget-title { color: #e8ffe4; }
 .bearlog-widget-chevron,
 .bearlog-widget-see-all a { color: #89ff6d; }
+.bearlog-widget-body a { color: #89ff6d; }
 .bearlog-widget-body,
 .bearlog-widget-body p,
 .bearlog-widget-date,
@@ -113,6 +121,12 @@ html.dark {
 .bearlog-widget-body h5,
 .bearlog-widget-body h6,
 .bearlog-widget-body strong { color: #e8ffe4; }
+.bearlog-widget-body h1 a,
+.bearlog-widget-body h2 a,
+.bearlog-widget-body h3 a,
+.bearlog-widget-body h4 a,
+.bearlog-widget-body h5 a,
+.bearlog-widget-body h6 a { color: #e8ffe4; text-decoration-color: currentColor; }
 .bearlog-widget-body ul,
 .bearlog-widget-body ol,
 .bearlog-widget-body blockquote { color: #9fcca0; }
@@ -153,6 +167,7 @@ html.dark #bearlog-widget-modal {
 
 .bearlog-widget-header:hover { background: rgba(89, 208, 255, 0.09); }
 .bearlog-widget-title { color: inherit; }
+.bearlog-widget-body a { color: #0a6fa4; }
 .bearlog-widget-body,
 .bearlog-widget-body p,
 .bearlog-widget-date,
@@ -164,6 +179,12 @@ html.dark #bearlog-widget-modal {
 .bearlog-widget-body h5,
 .bearlog-widget-body h6,
 .bearlog-widget-body strong { color: #10243d; }
+.bearlog-widget-body h1 a,
+.bearlog-widget-body h2 a,
+.bearlog-widget-body h3 a,
+.bearlog-widget-body h4 a,
+.bearlog-widget-body h5 a,
+.bearlog-widget-body h6 a { color: #10243d; text-decoration-color: currentColor; }
 .bearlog-widget-body ul,
 .bearlog-widget-body ol,
 .bearlog-widget-body blockquote { color: #2f4f75; }
@@ -186,6 +207,11 @@ html.dark .bearlog-widget-footer {
   color: #9ec7e5;
 }
 
+:root[data-theme="dark"] .bearlog-widget-body a,
+html.dark .bearlog-widget-body a {
+  color: #9ae6ff;
+}
+
 :root[data-theme="dark"] .bearlog-widget-body h1,
 :root[data-theme="dark"] .bearlog-widget-body h2,
 :root[data-theme="dark"] .bearlog-widget-body h3,
@@ -201,6 +227,22 @@ html.dark .bearlog-widget-body h5,
 html.dark .bearlog-widget-body h6,
 html.dark .bearlog-widget-body strong {
   color: #dbf4ff;
+}
+
+:root[data-theme="dark"] .bearlog-widget-body h1 a,
+:root[data-theme="dark"] .bearlog-widget-body h2 a,
+:root[data-theme="dark"] .bearlog-widget-body h3 a,
+:root[data-theme="dark"] .bearlog-widget-body h4 a,
+:root[data-theme="dark"] .bearlog-widget-body h5 a,
+:root[data-theme="dark"] .bearlog-widget-body h6 a,
+html.dark .bearlog-widget-body h1 a,
+html.dark .bearlog-widget-body h2 a,
+html.dark .bearlog-widget-body h3 a,
+html.dark .bearlog-widget-body h4 a,
+html.dark .bearlog-widget-body h5 a,
+html.dark .bearlog-widget-body h6 a {
+  color: #dbf4ff;
+  text-decoration-color: currentColor;
 }
 
 :root[data-theme="dark"] .bearlog-widget-body ul,
@@ -256,6 +298,7 @@ html.dark .bearlog-widget-body code {
 .bearlog-widget-title { color: #ffe4c9; }
 .bearlog-widget-chevron,
 .bearlog-widget-see-all a { color: #ff8a00; }
+.bearlog-widget-body a { color: #ff9f43; }
 .bearlog-widget-body,
 .bearlog-widget-body p,
 .bearlog-widget-date,
@@ -267,6 +310,12 @@ html.dark .bearlog-widget-body code {
 .bearlog-widget-body h5,
 .bearlog-widget-body h6,
 .bearlog-widget-body strong { color: #ffe4c9; }
+.bearlog-widget-body h1 a,
+.bearlog-widget-body h2 a,
+.bearlog-widget-body h3 a,
+.bearlog-widget-body h4 a,
+.bearlog-widget-body h5 a,
+.bearlog-widget-body h6 a { color: #ffe4c9; text-decoration-color: currentColor; }
 .bearlog-widget-body ul,
 .bearlog-widget-body ol,
 .bearlog-widget-body blockquote { color: #ffc089; }

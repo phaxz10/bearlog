@@ -271,6 +271,7 @@
       ".bearlog-widget-body .hljs-function,.bearlog-widget-body .hljs-title.function_,.bearlog-widget-body .hljs-title.class_,.bearlog-widget-body .hljs-class .hljs-title{color:#1d4ed8;}" +
       ".bearlog-widget-body strong{font-weight:600;color:#111827;}" +
       ".bearlog-widget-body a{color:#1d4ed8;text-decoration:underline;}" +
+      ".bearlog-widget-body h1 a,.bearlog-widget-body h2 a,.bearlog-widget-body h3 a,.bearlog-widget-body h4 a,.bearlog-widget-body h5 a,.bearlog-widget-body h6 a{color:inherit;text-decoration-color:currentColor;}" +
       ".bearlog-widget-body img{max-width:100%;height:auto;border-radius:8px;margin-bottom:10px;}" +
       ".bearlog-widget-empty{padding:18px;font-size:12px;color:#6b7280;text-align:center;}" +
       ".bearlog-widget-see-all{padding:12px 16px;border-top:1px solid #f1f5f9;}" +
@@ -591,12 +592,18 @@
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const gap = 8;
-    const mw = Math.min(360, vw - 32);
-    const mh = 420;
+    const edge = 8;
+
+    modal.style.maxWidth = `${Math.max(220, vw - edge * 2)}px`;
+
+    const modalRect = modal.getBoundingClientRect();
+    const measuredWidth = modalRect.width || Math.min(420, vw - 24);
+    const mw = Math.min(measuredWidth, vw - edge * 2);
+    const mh = Math.min(modalRect.height || 440, vh - edge * 2);
 
     let left = rect.left;
-    if (left + mw > vw - 16) left = vw - mw - 16;
-    left = Math.max(16, left);
+    if (left + mw > vw - edge) left = vw - mw - edge;
+    left = Math.max(edge, left);
 
     const spaceBelow = vh - rect.bottom - gap;
     const spaceAbove = rect.top - gap;
