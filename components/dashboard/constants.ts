@@ -164,7 +164,7 @@ html.dark #bearlog-widget-modal {
   color: #dbf4ff;
   border-color: rgba(89, 208, 255, 0.45);
 }
-
+.bearlog-widget-header--open { background: rgba(89, 208, 255, 0.12); }
 .bearlog-widget-header:hover { background: rgba(89, 208, 255, 0.09); }
 .bearlog-widget-title { color: inherit; }
 .bearlog-widget-body a { color: #0a6fa4; }
