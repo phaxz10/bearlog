@@ -95,6 +95,22 @@ const CSS_TARGETS = [
     selector: ".bearlog-widget-body p",
     description: "Body paragraph text",
   },
+  {
+    selector: ".bearlog-widget-body h1",
+    description: "Body heading text",
+  },
+  {
+    selector: ".bearlog-widget-body ul",
+    description: "Body list text",
+  },
+  {
+    selector: ".bearlog-widget-body blockquote",
+    description: "Body quote block",
+  },
+  {
+    selector: ".bearlog-widget-body hr",
+    description: "Markdown separator line",
+  },
   { selector: ".bearlog-widget-category", description: "Category badge" },
   { selector: ".bearlog-widget-date", description: "Date text" },
   {
