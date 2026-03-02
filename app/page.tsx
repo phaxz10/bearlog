@@ -1,6 +1,5 @@
 import Image from "next/image";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { WaitlistForm } from "@/components/waitlist-form";
 
 const platformHighlights = [
   {
@@ -118,9 +117,9 @@ const faqs = [
       "GitHub Releases are great for technical audiences who are already in your repo. BearLog gives you a public-facing changelog page and an embeddable widget that works in your actual product — for users who have never seen your GitHub. It's the difference between a commit log and a product update your users actually read.",
   },
   {
-    question: "When does BearLog launch?",
+    question: "Is BearLog live?",
     answer:
-      "We're currently in development. Join the waitlist and you'll be the first to know. Just one email, no spam. Early waitlist members will get free Pro access for 3 months at launch.",
+      "Yes. BearLog is live and you can get started right now. Sign in with Google or GitHub and create your changelog in minutes.",
   },
 ];
 
@@ -145,17 +144,17 @@ export default function Home() {
               Pricing
             </a>
             <a
-              href="#hero-form"
+              href="/auth/login"
               className="hidden md:block whitespace-nowrap rounded-full bg-bear px-4 py-2 text-sm font-semibold text-white transition hover:bg-bear-dark"
             >
-              Join the waitlist →
+              Get started →
             </a>
           </div>
         </header>
 
         <section
           id="hero"
-          className="grid items-center gap-10 pb-14 pt-12 lg:grid-cols-[1.05fr_0.95fr]"
+          className="grid items-center gap-10 pb-14 pt-12 md:grid-cols-[1.05fr_0.95fr]"
         >
           <div className="space-y-6">
             <h1 className="font-serif text-4xl leading-tight text-foreground sm:text-5xl lg:text-6xl">
@@ -167,17 +166,16 @@ export default function Home() {
               never use. Just ship your updates and let your users know.
             </p>
 
-            <div
-              id="hero-form"
-              className="max-w-xl rounded-2xl border border-border-strong bg-surface p-4 shadow-sm sm:p-5"
-            >
+            <div className="w-full rounded-2xl border border-border-strong bg-surface p-4 shadow-sm sm:p-5 flex flex-col gap-4 md:flex-row justify-between items-center">
               <p className="text-sm font-semibold text-foreground">
-                Be the first to know when BearLog launches.
+                Start publishing updates today.
               </p>
-              <WaitlistForm
-                source="hero"
-                className="mt-4 flex flex-col gap-3 sm:flex-row"
-              />
+              <a
+                href="/auth/login"
+                className="whitespace-nowrap inline-flex rounded-xl bg-bear px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-bear-dark"
+              >
+                Get started →
+              </a>
             </div>
           </div>
 
@@ -371,18 +369,18 @@ export default function Home() {
                   <td className="px-4 py-3"> </td>
                   <td className="px-4 py-3">
                     <a
-                      href="#hero-form"
+                      href="/auth/login"
                       className="font-semibold text-white underline underline-offset-4"
                     >
-                      Join the waitlist →
+                      Get started →
                     </a>
                   </td>
                   <td className="px-4 py-3">
                     <a
-                      href="#hero-form"
+                      href="/auth/login"
                       className="font-semibold text-white underline underline-offset-4"
                     >
-                      Join the waitlist →
+                      Get started →
                     </a>
                   </td>
                 </tr>
@@ -455,14 +453,15 @@ export default function Home() {
             Your users want to know what's new.
           </h2>
           <p className="mt-3 max-w-3xl text-muted-foreground">
-            BearLog is the simplest way to keep them informed. Join the
-            waitlist. Launch is coming soon. Early members get 3 months of Pro
-            free.
+            BearLog is live and ready. Publish your first changelog, embed the
+            widget, and keep your users in the loop.
           </p>
-          <WaitlistForm
-            source="final_cta"
-            className="mt-5 flex max-w-xl flex-col gap-3 sm:flex-row"
-          />
+          <a
+            href="/auth/login"
+            className="mt-5 inline-flex rounded-xl bg-bear px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-bear-dark"
+          >
+            Get started →
+          </a>
         </section>
 
         <footer className="mt-12 border-t border-border-strong pt-8 text-sm text-muted-foreground">

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { WaitlistForm } from "@/components/waitlist-form";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -22,7 +21,7 @@ const planCards = [
     cadence: "No card required",
     description:
       "For indie makers and small teams who want a clean changelog without another monthly bill.",
-    cta: "Join waitlist",
+    cta: "Get started",
     featured: false,
     bullets: [
       "Unlimited changelog posts",
@@ -38,7 +37,7 @@ const planCards = [
     cadence: "per month",
     description:
       "For teams that want full visual control and email notifications through their own sender stack.",
-    cta: "Join waitlist",
+    cta: "Get started",
     featured: true,
     bullets: [
       "Everything in Free",
@@ -185,7 +184,7 @@ export default function PricingPage() {
                   ))}
                 </ul>
                 <a
-                  href="#join"
+                  href="/auth/login"
                   className={`mt-6 inline-flex rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                     plan.featured
                       ? "bg-bear text-white hover:bg-bear-dark"
@@ -253,21 +252,19 @@ export default function PricingPage() {
             ))}
           </section>
 
-          <section
-            id="join"
-            className="mt-12 rounded-3xl border border-border-strong bg-surface p-6 shadow-sm sm:p-8"
-          >
+          <section className="mt-12 rounded-3xl border border-border-strong bg-surface p-6 shadow-sm sm:p-8">
             <h2 className="font-serif text-3xl text-foreground sm:text-4xl">
-              Ready for launch day?
+              Ready to get started?
             </h2>
             <p className="mt-3 max-w-3xl text-muted-foreground">
-              Join the waitlist and we will send one email when BearLog opens to
-              everyone.
+              Sign in now and publish your first update today.
             </p>
-            <WaitlistForm
-              source="final_cta"
-              className="mt-5 flex max-w-xl flex-col gap-3 sm:flex-row"
-            />
+            <a
+              href="/auth/login"
+              className="mt-5 inline-flex rounded-xl bg-bear px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-bear-dark"
+            >
+              Get started →
+            </a>
           </section>
         </div>
       </div>
