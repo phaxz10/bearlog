@@ -115,6 +115,7 @@ export default async function PublicChangelogPostPage({
 
       {sanitizedPublicPageCustomCss ? (
         <style
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: value is sanitized by sanitizeCustomCss (css-tree) before rendering
           dangerouslySetInnerHTML={{ __html: sanitizedPublicPageCustomCss }}
         />
       ) : null}

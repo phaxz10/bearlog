@@ -91,7 +91,10 @@ export default async function DashboardSlugLayout({
 
             {!userIsPro ? (
               <Link href={`/dashboard/${slug}/settings#billing`}>
-                <button className="mt-4 rounded-xl border border-warning/30 bg-warning-bg p-3 text-xs text-warning">
+                <button
+                  type="button"
+                  className="mt-4 rounded-xl border border-warning/30 bg-warning-bg p-3 text-xs text-warning"
+                >
                   Upgrade to unlock Pro dashboard features.
                 </button>
               </Link>
