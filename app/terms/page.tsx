@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 const effectiveDate = "Feb 2026";
+const lastUpdated = "December 2, 2026";
 
 export default function TermsPage() {
   return (
@@ -23,7 +24,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Effective date: {effectiveDate} · Last updated: {effectiveDate}
+            Effective date: {effectiveDate} · Last updated: {lastUpdated}
           </p>
         </div>
 
@@ -137,19 +138,14 @@ export default function TermsPage() {
 
           <h3>7.2 Pro plan</h3>
           <p>
-            Pro is billed at the price shown at bearlog.app/pricing when you
-            subscribe. Pricing may change with advance notice.
+            Pro is not available for purchase right now, and BearLog is not
+            taking new payments. Accounts that already have Pro can keep using
+            it for now.
           </p>
 
-          <h3>7.3 Payment processing</h3>
+          <h3>7.3 Cancellation and refunds</h3>
           <p>
-            Payments are processed by Lemon Squeezy (Merchant of Record).
-            BearLog does not directly process or store card numbers.
-          </p>
-
-          <h3>7.4 Cancellation and refunds</h3>
-          <p>
-            You can cancel at any time. Cancellations apply at period end.
+            If you have an existing Pro subscription, contact us to cancel it.
             Refunds are reviewed case-by-case for billing issues.
           </p>
 

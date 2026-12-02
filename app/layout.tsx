@@ -115,10 +115,6 @@ export default async function RootLayout({
           {children}
           <SonnerProvider />
         </QueryProvider>
-        <Script
-          src="https://app.lemonsqueezy.com/js/lemon.js"
-          strategy="afterInteractive"
-        />
         <script
           src="https://www.bearlog.app/widget.js"
           data-project="bearlog"

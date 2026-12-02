@@ -403,7 +403,7 @@ export function PostEditorForm({
             </div>
             {!isPro ? (
               <p className="text-xs text-warning">
-                Upgrade to Pro to send emails.
+                Sending emails requires Pro, which is not available right now.
               </p>
             ) : null}
           </div>

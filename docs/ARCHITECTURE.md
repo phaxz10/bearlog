@@ -24,8 +24,8 @@ has three surfaces:
   posts and projects) go through `"use server"` actions that re-validate input
   with Zod and re-check ownership before touching the database
   (e.g. [`app/dashboard/[slug]/settings/actions.ts`](../app/dashboard/%5Bslug%5D/settings/actions.ts)).
-- **Route Handlers for integrations and the public API** — webhooks, the
-  CORS-enabled widget endpoint, subscribe/confirm/unsubscribe, and billing.
+- **Route Handlers for integrations and the public API** — the
+  CORS-enabled widget endpoint, subscribe/confirm/unsubscribe.
 - **Client islands** use TanStack Query for request state and `react-hook-form`
   + Zod for form state.
 
@@ -76,9 +76,6 @@ returns nothing.
   and decrypted only in-memory at send time
   ([`lib/crypto.ts`](../lib/crypto.ts)). The plaintext key never leaves the
   server and the encrypted value is never returned to a client.
-- **Webhook authenticity.** The Lemon Squeezy webhook recomputes the HMAC of
-  the raw request body and compares it to the `X-Signature` header with a
-  constant-time comparison before doing anything with the payload.
 - **Injection defense.** Post bodies are converted to HTML through a
   remark→rehype pipeline that includes `rehype-sanitize`; the result is what the
   widget injects via `innerHTML`. User CSS passes through a `css-tree` parser
@@ -89,17 +86,12 @@ returns nothing.
   `/dashboard` and `/onboarding` to an email allowlist via env config — useful
   for a private beta.
 
-## Billing flow
+## Billing
 
-1. The client calls `POST /api/billing/checkout`; the server builds a Lemon
-   Squeezy checkout URL embedding the user id as custom data
-   ([`lib/billing/lemonsqueezy.ts`](../lib/billing/lemonsqueezy.ts)).
-2. The user completes payment on Lemon Squeezy's hosted checkout.
-3. Lemon Squeezy calls the webhook; after signature verification the handler
-   maps the event back to a user (custom data → customer id → subscription id)
-   and updates their subscription state idempotently.
-4. Feature access is derived from that state through
-   [`lib/billing/entitlements.ts`](../lib/billing/entitlements.ts).
+No payment provider is integrated and Pro is not available for purchase.
+Feature access is derived from `users.is_pro` through
+[`lib/billing/entitlements.ts`](../lib/billing/entitlements.ts); existing Pro
+accounts keep their access.
 
 ## Email flow (double opt-in)
 

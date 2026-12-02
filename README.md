@@ -19,7 +19,7 @@ A user signs in, creates a **project**, and writes **changelog posts** in Markdo
 - an **RSS feed** at `/u/<slug>/rss.xml`, and
 - an **embeddable JavaScript widget** (a floating "What's New" button) that any site can drop in with one script tag.
 
-A **Pro** tier (via Lemon Squeezy subscription) unlocks email notifications to subscribers (using the project owner's own Resend key), custom CSS for the public page and widget, custom domains, subscriber export, and branding removal.
+A **Pro** tier (not currently available for purchase) unlocks email notifications to subscribers (using the project owner's own Resend key), custom CSS for the public page and widget, custom domains, subscriber export, and branding removal.
 
 ![Embeddable widget](public/widget-mock.png)
 
@@ -32,7 +32,6 @@ A **Pro** tier (via Lemon Squeezy subscription) unlocks email notifications to s
 | Data / auth / storage | **Supabase** (Postgres + Row Level Security, Auth, Storage) |
 | Styling | **Tailwind CSS 4**, **shadcn/ui** (Radix primitives) |
 | Forms / state | **react-hook-form** + **Zod**, **TanStack Query** |
-| Billing | **Lemon Squeezy** (checkout + signature-verified webhooks) |
 | Email | **Resend** (per-project bring-your-own-key, encrypted at rest) |
 | Content | **remark / rehype** Markdown pipeline with `rehype-sanitize`; **Monaco** editor for custom CSS |
 | Tooling | **Biome** (lint + format), **Vitest**, **pnpm**, GitHub Actions CI |
@@ -64,7 +63,6 @@ flowchart LR
   SA -->|browser / SSR / service-role clients| DB
   SA --> AUTH
   SA --> ST
-  SA -->|webhook| LS[Lemon Squeezy]
   SA -->|send| RS[Resend]
 ```
 
@@ -112,7 +110,6 @@ These are the parts worth a closer look:
 
 - **Multi-tenant isolation via RLS** — ownership is enforced in Postgres, not just in application code ([migration](supabase/migrations/20260225035449_create_app_flow_tables.sql)).
 - **Encryption at rest for BYOK secrets** — each project's email provider key is encrypted with **AES-256-GCM** (random IV + auth tag) before it touches the database, and decrypted only at send time ([lib/crypto.ts](lib/crypto.ts)).
-- **Signature-verified webhooks** — the Lemon Squeezy webhook validates the HMAC signature with a timing-safe comparison *before* parsing the body ([webhook handler](app/api/webhooks/lemonsqueezy/route.ts)).
 - **Defense-in-depth against injection** — user Markdown is sanitized server-side through `rehype-sanitize`, and user-supplied CSS is run through a `css-tree`-based sanitizer that strips `@import`, `expression()`, and `javascript:` URLs before it is ever rendered ([lib/security/sanitize-custom-css.ts](lib/security/sanitize-custom-css.ts)).
 - **Validated boundaries** — every API route and server action validates its input with Zod, and the dashboard can be locked to an email allowlist via [middleware](middleware.ts).
 - **Secrets stay server-side** — the encrypted email key is used only to compute booleans for the client; it is never serialized into a page or API response.
@@ -158,8 +155,6 @@ See [`.env.example`](.env.example) for the full template.
 | `SUPABASE_SECRET_KEY` | Service-role key — **server only** |
 | `NEXT_PUBLIC_APP_URL` | App base URL |
 | `ENCRYPTION_KEY` | 32-byte hex key used to encrypt stored email API keys |
-| `LEMON_SQUEEZY_*` | Billing API key, store/variant IDs, and webhook secret |
-| `NEXT_PUBLIC_LEMON_SQUEEZY_CHECKOUT_URL` | Hosted checkout URL |
 | `DASHBOARD_LOCKDOWN` / `DASHBOARD_ALLOWED_EMAILS` | Optional email allowlist for the dashboard |
 
 ## Scripts
@@ -176,7 +171,7 @@ See [`.env.example`](.env.example) for the full template.
 
 ## Testing
 
-Unit tests (Vitest) cover the security- and logic-critical pure functions — the AES-GCM crypto round-trip and tamper detection, the CSS sanitizer, project-slug generation, billing entitlements, the checkout-URL builder, and the public changelog view helpers. CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, and tests on every push and PR.
+Unit tests (Vitest) cover the security- and logic-critical pure functions — the AES-GCM crypto round-trip and tamper detection, the CSS sanitizer, project-slug generation, billing entitlements, and the public changelog view helpers. CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, type check, and tests on every push and PR.
 
 ```bash
 pnpm test

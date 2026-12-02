@@ -95,7 +95,7 @@ export default async function DashboardSlugLayout({
                   type="button"
                   className="mt-4 rounded-xl border border-warning/30 bg-warning-bg p-3 text-xs text-warning"
                 >
-                  Upgrade to unlock Pro dashboard features.
+                  Pro dashboard features are not available right now.
                 </button>
               </Link>
             ) : null}
