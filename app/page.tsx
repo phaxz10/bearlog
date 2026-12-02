@@ -284,7 +284,7 @@ export default function Home() {
                     Free Forever
                   </th>
                   <th className="px-4 py-3 font-semibold text-foreground">
-                    Pro — $9/mo
+                    Pro — not currently available
                   </th>
                 </tr>
               </thead>
@@ -388,9 +388,8 @@ export default function Home() {
             </table>
           </div>
           <p className="mt-4 max-w-4xl text-sm text-muted-foreground sm:text-base">
-            The Pro plan exists to support BearLog's development. That's it. No
-            investor pressure. No growth targets. Just a fair price for a useful
-            tool.
+            Pro is not currently available for purchase. Existing Pro accounts
+            are unaffected.
           </p>
         </section>
 

@@ -33,11 +33,11 @@ const planCards = [
   },
   {
     name: "Pro",
-    price: "$9",
-    cadence: "per month",
+    price: "Unavailable",
+    cadence: "not currently available for purchase",
     description:
       "For teams that want full visual control and email notifications through their own sender stack.",
-    cta: "Get started",
+    cta: null,
     featured: true,
     bullets: [
       "Everything in Free",
@@ -96,6 +96,7 @@ const trustNotes = [
   "No trial countdowns or forced upgrades.",
   "Bring your own email provider. You own sender reputation and costs.",
   "Export your posts to JSON whenever you want.",
+  "Pro is not currently available. Existing Pro accounts keep their access.",
   "If pricing changes in the future, existing users get advance notice.",
 ];
 
@@ -156,7 +157,7 @@ export default function PricingPage() {
               >
                 {plan.featured ? (
                   <p className="inline-flex rounded-full border border-bear/40 bg-bear-light/45 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-foreground">
-                    Most popular
+                    Not currently available
                   </p>
                 ) : null}
                 <h2 className="mt-4 font-serif text-3xl text-foreground">
@@ -183,16 +184,14 @@ export default function PricingPage() {
                     </li>
                   ))}
                 </ul>
-                <a
-                  href="/auth/login"
-                  className={`mt-6 inline-flex rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                    plan.featured
-                      ? "bg-bear text-white hover:bg-bear-dark"
-                      : "border border-border bg-background text-foreground hover:bg-surface-alt"
-                  }`}
-                >
-                  {plan.cta}
-                </a>
+                {plan.cta ? (
+                  <a
+                    href="/auth/login"
+                    className="mt-6 inline-flex rounded-xl border border-border bg-background px-4 py-2.5 text-sm font-semibold text-foreground transition hover:bg-surface-alt"
+                  >
+                    {plan.cta}
+                  </a>
+                ) : null}
               </article>
             ))}
           </section>

@@ -2,8 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { Mail, Sparkles } from "lucide-react";
-import Link from "next/link";
+import { Mail } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -133,12 +132,9 @@ export function EmailSettingsCard({
             Connect your Resend account and send updates from your own verified
             domain.
           </p>
-          <Button asChild className="mt-4 rounded-full">
-            <Link href="/dashboard/settings/billing">
-              <Sparkles className="size-4" />
-              Upgrade to Pro
-            </Link>
-          </Button>
+          <p className="mt-4 text-sm text-muted-foreground">
+            Pro is not available for purchase right now.
+          </p>
         </div>
       ) : (
         <form

@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 const effectiveDate = "Feb 2026";
+const lastUpdated = "December 2, 2026";
 
 export default function PrivacyPage() {
   return (
@@ -23,7 +24,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Effective date: {effectiveDate} · Last updated: {effectiveDate}
+            Effective date: {effectiveDate} · Last updated: {lastUpdated}
           </p>
         </div>
 
@@ -79,19 +80,10 @@ export default function PrivacyPage() {
 
           <h3>2.3 Payment information</h3>
           <p>
-            BearLog uses Lemon Squeezy to process payments. We never see or
-            store your raw card number. We receive subscription status,
-            subscription ID, and billing email needed to manage Pro access.
-          </p>
-          <p>
-            Lemon Squeezy handles payment data under its own policy:{" "}
-            <a
-              className="text-black dark:text-white"
-              href="https://www.lemonsqueezy.com/privacy"
-            >
-              lemonsqueezy.com/privacy
-            </a>
-            .
+            BearLog is not taking payments right now and does not collect
+            payment card details. For accounts that bought Pro before, we keep
+            the subscription status, renewal date, and the customer, order, and
+            subscription IDs from our former payment provider.
           </p>
 
           <h3>2.4 Usage data</h3>
@@ -123,7 +115,7 @@ export default function PrivacyPage() {
           <ul>
             <li>To create and manage your account</li>
             <li>To publish and deliver your changelog and widget content</li>
-            <li>To manage subscription billing and plan access</li>
+            <li>To manage plan access</li>
             <li>
               To send service-critical emails (for example login links, billing,
               or security notices)
@@ -151,11 +143,6 @@ export default function PrivacyPage() {
                   <td>Supabase</td>
                   <td>Database and authentication</td>
                   <td>Account data, posts, and project settings</td>
-                </tr>
-                <tr>
-                  <td>Lemon Squeezy</td>
-                  <td>Payment processing</td>
-                  <td>Billing email and payment/subscription data</td>
                 </tr>
                 <tr>
                   <td>Google / GitHub</td>

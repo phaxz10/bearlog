@@ -1,12 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { format } from "date-fns";
-import { AlertTriangle, Check, Info, Lock, Sparkles } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { AlertTriangle, Check, Info, Lock } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -49,13 +47,7 @@ const PUBLIC_PAGE_CSS_TARGETS = [
 type ProjectSettingsFormProps = {
   projectSlug: string;
   isPro: boolean;
-  billing: {
-    hasSubscription: boolean;
-    status: string;
-    renewsAt: string | null;
-    endsAt: string | null;
-    shouldPollForUpgrade: boolean;
-  };
+  billingStatus: string;
   defaultValues: {
     name: string;
     description: string;
@@ -66,13 +58,6 @@ type ProjectSettingsFormProps = {
     emailFromAddress: string;
     publicPageCustomCss: string;
   };
-};
-
-type BillingStatusPayload = {
-  isPro?: boolean;
-  status?: string;
-  renewsAt?: string | null;
-  endsAt?: string | null;
 };
 
 const generalFormSchema = z.object({
@@ -104,14 +89,10 @@ type DangerFormValues = z.infer<typeof dangerFormSchema>;
 export function ProjectSettingsForm({
   projectSlug,
   isPro,
-  billing,
+  billingStatus,
   defaultValues,
 }: ProjectSettingsFormProps) {
   const router = useRouter();
-  const [isProNow, setIsProNow] = useState(isPro);
-  const [billingStatus, setBillingStatus] = useState(billing.status);
-  const [billingRenewsAt, setBillingRenewsAt] = useState(billing.renewsAt);
-  const [billingEndsAt, setBillingEndsAt] = useState(billing.endsAt);
   const generalForm = useForm<GeneralFormValues>({
     resolver: zodResolver(generalFormSchema),
     defaultValues: {
@@ -166,79 +147,6 @@ export function ProjectSettingsForm({
     },
   });
 
-  const openBillingPortalMutation = useMutation({
-    mutationFn: async () => {
-      const response = await fetch("/api/billing/portal", {
-        method: "GET",
-        cache: "no-store",
-      });
-
-      const payload = (await response.json().catch(() => null)) as {
-        error?: string;
-        url?: string;
-      } | null;
-
-      if (!response.ok || !payload?.url) {
-        throw new Error(
-          payload?.error ?? "Could not open billing portal right now.",
-        );
-      }
-
-      return payload.url;
-    },
-    onError: (error) => {
-      toast.error(error.message);
-    },
-    onSuccess: (url) => {
-      window.location.assign(url);
-    },
-  });
-
-  const openUpgradeMutation = useMutation({
-    mutationFn: async () => {
-      const response = await fetch("/api/billing/checkout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ projectSlug }),
-      });
-
-      const payload = (await response.json().catch(() => null)) as {
-        error?: string;
-        url?: string;
-      } | null;
-
-      if (!response.ok || !payload?.url) {
-        throw new Error(payload?.error ?? "Could not open checkout right now.");
-      }
-
-      return payload.url;
-    },
-    onError: (error) => {
-      toast.error(error.message);
-    },
-    onSuccess: (url) => {
-      const maybeWindow = window as Window & {
-        LemonSqueezy?: {
-          Url?: {
-            Open?: (nextUrl: string) => void;
-          };
-        };
-        createLemonSqueezy?: () => void;
-      };
-
-      maybeWindow.createLemonSqueezy?.();
-
-      if (maybeWindow.LemonSqueezy?.Url?.Open) {
-        maybeWindow.LemonSqueezy.Url.Open(url);
-        return;
-      }
-
-      window.location.assign(url);
-    },
-  });
-
   const deleteAllPostsMutation = useMutation({
     mutationFn: (values: DangerFormValues) =>
       deleteAllProjectPostsAction({
@@ -277,86 +185,8 @@ export function ProjectSettingsForm({
 
   const isGeneralPending = saveGeneralMutation.isPending;
   const isCssPending = savePublicCssMutation.isPending;
-  const isBillingPortalPending = openBillingPortalMutation.isPending;
-  const isUpgradePending = openUpgradeMutation.isPending;
   const isDeleteAllPostsPending = deleteAllPostsMutation.isPending;
   const isDeleteProjectPending = deleteProjectMutation.isPending;
-
-  const pollingStartedAtRef = useRef<number | null>(
-    billing.shouldPollForUpgrade && !isProNow ? Date.now() : null,
-  );
-
-  useEffect(() => {
-    if (
-      billing.shouldPollForUpgrade &&
-      !isProNow &&
-      !pollingStartedAtRef.current
-    ) {
-      pollingStartedAtRef.current = Date.now();
-      return;
-    }
-
-    if (!billing.shouldPollForUpgrade || isProNow) {
-      pollingStartedAtRef.current = null;
-    }
-  }, [billing.shouldPollForUpgrade, isProNow]);
-
-  const billingStatusQuery = useQuery({
-    queryKey: ["billing-status", projectSlug],
-    queryFn: async () => {
-      const response = await fetch("/api/billing/status", {
-        method: "GET",
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        throw new Error("Could not refresh billing status.");
-      }
-
-      const payload = (await response
-        .json()
-        .catch(() => null)) as BillingStatusPayload | null;
-
-      if (!payload) {
-        throw new Error("Could not parse billing status.");
-      }
-
-      return payload;
-    },
-    enabled: billing.shouldPollForUpgrade && !isProNow,
-    retry: false,
-    refetchInterval: () => {
-      const startedAt = pollingStartedAtRef.current;
-      if (!startedAt) {
-        return false;
-      }
-
-      const timeoutMs = 60000;
-      if (Date.now() - startedAt >= timeoutMs) {
-        return false;
-      }
-
-      return 2000;
-    },
-  });
-
-  useEffect(() => {
-    const payload = billingStatusQuery.data;
-    if (!payload) {
-      return;
-    }
-
-    setBillingStatus(payload.status ?? "free");
-    setBillingRenewsAt(payload.renewsAt ?? null);
-    setBillingEndsAt(payload.endsAt ?? null);
-
-    if (payload.isPro && !isProNow) {
-      setIsProNow(true);
-      toast.success("Welcome to Pro. Billing is now active.");
-      router.replace(`/dashboard/${projectSlug}/settings`);
-      router.refresh();
-    }
-  }, [billingStatusQuery.data, isProNow, projectSlug, router]);
 
   const handleSaveGeneral = generalForm.handleSubmit((values) => {
     saveGeneralMutation.mutate(values);
@@ -367,19 +197,11 @@ export function ProjectSettingsForm({
   });
 
   const handlePublicCssSaveShortcut = () => {
-    if (!isProNow || isCssPending) {
+    if (!isPro || isCssPending) {
       return;
     }
 
     savePublicCssMutation.mutate(publicCssForm.getValues());
-  };
-
-  const handleManageSubscription = () => {
-    openBillingPortalMutation.mutate();
-  };
-
-  const handleUpgradeToPro = () => {
-    openUpgradeMutation.mutate();
   };
 
   const handleDeleteAllPosts = () => {
@@ -398,12 +220,6 @@ export function ProjectSettingsForm({
     deleteProjectMutation.mutate(dangerForm.getValues());
   };
 
-  const formattedRenewalDate = billingRenewsAt
-    ? format(new Date(billingRenewsAt), "PPP")
-    : null;
-  const formattedEndDate = billingEndsAt
-    ? format(new Date(billingEndsAt), "PPP")
-    : null;
   const publicPageCustomCss = publicCssForm.watch("publicPageCustomCss");
   const deletePostsConfirmation = dangerForm.watch("deletePostsConfirmation");
   const deleteProjectConfirmation = dangerForm.watch(
@@ -484,7 +300,7 @@ export function ProjectSettingsForm({
                   shouldDirty: true,
                 })
               }
-              disabled={!isProNow}
+              disabled={!isPro}
             />
             <span className="rounded-full border border-border bg-background px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               Pro
@@ -492,7 +308,7 @@ export function ProjectSettingsForm({
           </div>
         </div>
 
-        {!isProNow ? (
+        {!isPro ? (
           <div className="rounded-xl border-2 border-dashed border-border p-6 text-center">
             <span className="mx-auto mb-3 inline-flex size-10 items-center justify-center rounded-full bg-bear/10 text-bear">
               <Lock className="size-5" />
@@ -561,7 +377,7 @@ export function ProjectSettingsForm({
         <div className="flex justify-end">
           <Button
             type="submit"
-            disabled={!isProNow || isCssPending}
+            disabled={!isPro || isCssPending}
             className="rounded-full"
           >
             {isCssPending ? "Saving..." : "Save public page CSS"}
@@ -577,14 +393,7 @@ export function ProjectSettingsForm({
           Billing
         </p>
 
-        {billing.shouldPollForUpgrade && !isProNow ? (
-          <div className="rounded-xl border border-bear/30 bg-bear/10 px-4 py-3 text-sm text-foreground">
-            Purchase received. Activating Pro now - this usually takes a few
-            seconds.
-          </div>
-        ) : null}
-
-        {isProNow ? (
+        {isPro ? (
           <div className="rounded-xl border border-border bg-background p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -598,23 +407,10 @@ export function ProjectSettingsForm({
                 </div>
                 <p className="text-sm text-muted-foreground">
                   {billingStatus === "on_trial"
-                    ? formattedEndDate
-                      ? `Trial ends ${formattedEndDate}`
-                      : "Trial period currently active."
-                    : formattedRenewalDate
-                      ? `Renews ${formattedRenewalDate}`
-                      : "Subscription is currently active."}
+                    ? "Trial period currently active."
+                    : "Your Pro plan is active."}
                 </p>
               </div>
-
-              <Button
-                type="button"
-                onClick={handleManageSubscription}
-                disabled={!billing.hasSubscription || isBillingPortalPending}
-                className="rounded-full"
-              >
-                {isBillingPortalPending ? "Opening..." : "Manage subscription"}
-              </Button>
             </div>
 
             <div className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-2">
@@ -636,28 +432,12 @@ export function ProjectSettingsForm({
           </div>
         ) : (
           <div className="rounded-xl border-2 border-dashed border-border p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="max-w-lg">
-                <p className="text-sm font-semibold text-foreground">
-                  You are on the free plan
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Upgrade to Pro for $9/mo to unlock custom CSS, email
-                  notifications, branding removal and custom domain (coming
-                  soon).
-                </p>
-              </div>
-
-              <Button
-                type="button"
-                onClick={handleUpgradeToPro}
-                disabled={isUpgradePending}
-                className="rounded-full"
-              >
-                <Sparkles className="size-4" />
-                {isUpgradePending ? "Opening..." : "Upgrade to Pro - $9/mo"}
-              </Button>
-            </div>
+            <p className="text-sm font-semibold text-foreground">
+              You are on the free plan
+            </p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Pro is not available for purchase right now.
+            </p>
           </div>
         )}
       </section>
@@ -680,7 +460,7 @@ export function ProjectSettingsForm({
               className="mt-3 w-full rounded-lg border border-border bg-surface-alt px-3 py-2 text-sm text-foreground"
             />
             <p className="mt-2 text-xs text-muted-foreground">
-              {isProNow
+              {isPro
                 ? "Coming soon."
                 : "Upgrade to Pro to use a custom changelog domain."}
             </p>
@@ -698,7 +478,7 @@ export function ProjectSettingsForm({
               {defaultValues.hasEmailApiKey ? "configured" : "not configured"}
             </p>
             <p className="mt-2 text-xs text-muted-foreground">
-              {isProNow
+              {isPro
                 ? "Configure sender name, sender address, and API key in the Email notifications section."
                 : "Upgrade to Pro to send changelog emails."}
             </p>
@@ -709,7 +489,7 @@ export function ProjectSettingsForm({
       <EmailSettingsCard
         projectSlug={projectSlug}
         projectName={currentProjectName}
-        isPro={isProNow}
+        isPro={isPro}
         hasEmailApiKey={defaultValues.hasEmailApiKey}
         emailFromName={defaultValues.emailFromName}
         emailFromAddress={defaultValues.emailFromAddress}
